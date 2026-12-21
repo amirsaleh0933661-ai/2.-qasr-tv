@@ -78,7 +78,7 @@ export default function Home(){
           const queue=JSON.parse(localStorage.getItem("qasr-tv-queue")||"[]");
           const rules=JSON.parse(localStorage.getItem("qasr-tv-rules")||"[]");
           const approved=queue.filter(x=>Number(x.marketPriceToman)>0);
-          if(mounted){setItems(approved.map(x=>{const rule=rules.find(z=>z.brand===x.brand)||{};return {id:x.id||x.model,brand:x.brand||"نامشخص",model:x.model||"مدل نامشخص",memory:x.variant||"—",price:calculateDisplayPrice(x.marketPriceToman,rule),change:null,source:x.source||"منبع بازار",specifications:x.specifications||{},image:x.image||x.imageUrl||null};}));setDataStatus("حافظه محلی");}
+          if(mounted){setItems(approved.map(x=>{const rule=rules.find(z=>z.brand===x.brand)||{};return {id:x.id||x.model,brand:x.brand||"نامشخص",model:x.model||"مدل نامشخص",memory:x.variant||"—",price:calculateDisplayPrice(x.marketPriceToman,rule),change:null,source:x.source||"منبع بازار",specifications:x.specifications||{},image:x.image||x.imageUrl||x.image_url||x.photo||null};}));setDataStatus("حافظه محلی");}
         }catch{if(mounted)setDataStatus("عدم اتصال");}
       }
     };
@@ -148,6 +148,7 @@ export default function Home(){
       </tbody></table></div>
     </section>
 
+    {selectedModel&&<div className="modelOverlay" onClick={()=>setSelectedModel(null)}><section className="modelDetail" onClick={e=>e.stopPropagation()}><button className="modelClose" onClick={()=>setSelectedModel(null)}>×</button><div className="modelHeroImage"><img src={selectedModel.image||"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1100&q=85"} alt={selectedModel.model} onError={e=>{e.currentTarget.src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1100&q=85";}}/><span>QASR DEVICE PROFILE</span></div><div className="modelDetailBody"><div className="panelEyebrow">{selectedModel.brand} · DEVICE PROFILE</div><h2>{selectedModel.model}</h2><p className="modelVariant">{selectedModel.memory&&selectedModel.memory!=="—"?selectedModel.memory:"ظرفیت ثبت‌شده در منبع مشخص نشده"}</p><div className="modelPrice">{toman(selectedModel.price)}</div><h3>مشخصات و اطلاعات مدل</h3><div className="modelSpecs">{Object.entries(selectedModel.specifications||{}).filter(([k,v])=>v!==null&&v!==""&&typeof v!=="object").slice(0,18).map(([k,v])=><div key={k}><small>{k.replace(/_/g," ")}</small><b>{String(v)}</b></div>)}</div><div className="modelSourceNote">قیمت از مجید API دریافت شده است. اگر تصویر اختصاصی از منبع قیمت موجود نباشد، تصویر عمومی موبایل نمایش داده می‌شود.</div></div></section></div>}
     <footer className="exchangeFooter"><div className="footerBrand">QASR <em>EXCHANGE</em><span>SMART MOBILE MARKET</span></div><div><span className="footerSignal"><i/> سیستم پایش فعال</span><span>نرخ ارز: {usd?fmt(usd)+" تومان":"نامشخص"}</span><span>زمان سیستم: {clock}</span></div><small>نمایش تغییرات قیمت و اطلاعات فنی تنها پس از دریافت داده معتبر از منبع انجام می‌شود.</small></footer>
   </main>;
 }
