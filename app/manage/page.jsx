@@ -45,7 +45,7 @@ export default function Manage(){
  function approve(id){const n=queue.map(x=>x.id===id?{...x,status:"approved"}:x);setQueue(n);persist(rules,n);}
  function remove(id){const n=queue.filter(x=>x.id!==id);setQueue(n);persist(rules,n);}
  async function openDevice(item){
-  setDeviceInfo({name:item.brand+" "+item.model,price:item.marketPriceToman,variant:item.variant,image:item.imageUrl||null,specifications:item.specifications||{}});
+  setDeviceInfo({brand:item.brand,name:item.brand+" "+item.model,price:item.marketPriceToman,variant:item.variant,image:item.imageUrl||null,specifications:item.specifications||{}});
   setDeviceError("");setDeviceBusy(true);
   try{
    const res=await fetch("/api/device-info?name="+encodeURIComponent(item.brand+" "+item.model),{cache:"force-cache"});
@@ -62,7 +62,7 @@ export default function Manage(){
  <aside className="qasrSidebar">
   <div className="qasrSideBrand"><Crown size={34}/><b>Qasr Mobile</b><small>قصر موبایل</small></div>
   <nav className="qasrSideNav">
-   <a className="active" href="#dashboard"><Home/>داشبورد</a><a href="#phones"><Smartphone/>مدیریت گوشی‌ها</a><a href="#pricing"><BarChart3/>قیمت و سود</a><a className="greenActive" href="#brands"><Percent/>تنظیم سود برندها</a><a href="#ads"><Megaphone/>مدیریت تبلیغات</a><a href="#tvsettings"><Monitor/>مدیریت تلویزیون</a><a href="#tvsettings"><Settings/>تنظیمات نمایش</a><a href="#reports"><Database/>گزارش‌ها</a><a href="#users"><Users/>کاربران</a>
+   <a className="active" href="#dashboard"><Home/>داشبورد</a><a href="#phones"><Smartphone/>مدیریت گوشی‌ها</a><a href="#brands"><BarChart3/>قیمت و سود</a><a className="greenActive" href="#brands"><Percent/>تنظیم سود برندها</a><a href="#ads"><Megaphone/>مدیریت تبلیغات</a><a href="#tvsettings"><Monitor/>مدیریت تلویزیون</a><a href="#tvsettings"><Settings/>تنظیمات نمایش</a><a href="#reports"><Database/>گزارش‌ها</a><a href="#users"><Users/>کاربران</a>
   </nav>
   <div className="qasrSideStatus"><span><i/>وضعیت اتصال</span><b>{dbStatus==="online"?"اتصال موفق":dbStatus==="saving"?"در حال ذخیره":dbStatus==="checking"?"در حال بررسی":"عدم اتصال"}</b><small>داده‌ها از پایگاه Neon</small></div>
  </aside>
