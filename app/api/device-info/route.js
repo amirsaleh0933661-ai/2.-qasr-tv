@@ -37,7 +37,7 @@ function variantGroups(detail) {
   title:clean(g.title||g.name||"تنوع محصول"),
   items:listOf(g.items||g.values||[]).map(v=>{
    const title=clean(v.name1||v.name2||v.title||v.variant||v.subtitle||"");
-   const price=Number(String(v.price??v.min_price??"").replace(/[^0-9]/g,""))||null;
+   const price=numeric(v.price??v.min_price);
    const prk=v.random_key||v.prk||null;
    return {id:String(prk||title),title,priceToman:price,price,productUrl:prk?"https://torob.com/p/"+prk+"/":null,images:imagesOf(v),available:v.stock_status!=="ناموجود"};
   }).filter(v=>v.title||v.priceToman)
@@ -53,14 +53,14 @@ export async function GET(request) {
    let detail={};
    try{detail=await torob("/base-product/details/",{prk:item.random_key});}catch{}
    const merged={...item,...detail};
-   const price=Number(merged.price||merged.min_price)||null;
+   const price=numeric(merged.price||merged.min_price);
    const images=imagesOf(merged);
    const variants=variantGroups(merged);
    return {
     id:String(item.random_key),name:clean(merged.name1||merged.name2||name),
     brand:clean(merged.brand||merged.brand_name||""),
     image:images[0]||null,images,specifications:specsOf(merged),
-    priceToman:price,price,variants,minPrice:Number(merged.min_price)||price,maxPrice:Number(merged.max_price)||price,
+    priceToman:price,price,variants,minPrice:numeric(merged.min_price)||price,maxPrice:numeric(merged.max_price)||price,
     sellerCount:clean(merged.shop_text||""),productUrl:"https://torob.com/p/"+item.random_key+"/",
     source:"Torob",raw:{name2:merged.name2||"",availability:merged.availability??null,stock_status:merged.stock_status||""}
    };
