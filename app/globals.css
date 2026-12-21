@@ -250,3 +250,21 @@
 .torobVariantGroup a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 11px;background:#101e2c;border:1px solid #20384b;border-radius:6px;color:#dcebf4;text-decoration:none;font-size:11px}
 .torobVariantGroup a:hover{border-color:#00e5ff;box-shadow:0 0 10px #00e5ff22}
 .torobVariantGroup a strong{color:#00e5a0;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+
+/* Brand-first catalog navigation */
+.brandGroupGrid,.modelGroupGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:22px}
+.brandGroupCard,.modelGroupCard{position:relative;display:flex;align-items:center;gap:14px;text-align:right;min-height:108px;padding:18px;border:1px solid #203849;border-radius:14px;background:linear-gradient(145deg,#102331,#0b1722);color:#eaf7ff;cursor:pointer;transition:.2s}
+.brandGroupCard:hover,.modelGroupCard:hover{border-color:#00cfe8;transform:translateY(-2px);box-shadow:0 10px 28px #00cfe81a}
+.brandGroupIcon,.modelGroupIcon{display:grid;place-items:center;flex:0 0 52px;height:52px;border-radius:13px;background:#00cfe814;color:#00d8f0}
+.brandGroupCard>b{font-size:17px;flex:1}
+.brandGroupCard>small{position:absolute;right:84px;bottom:22px;color:#8da8b9;font-size:11px}
+.brandGroupArrow{color:#00d8f0;font-size:20px;margin-right:auto}
+.brandBackButton{margin-top:18px;border:1px solid #315064;background:#102331;color:#bcefff;border-radius:9px;padding:9px 16px;cursor:pointer}
+.modelGroupCard{min-height:92px}
+.modelGroupInfo{display:flex;flex-direction:column;gap:7px;flex:1;min-width:0}
+.modelGroupInfo>b{font-size:14px}
+.modelGroupInfo>small{font-size:11px;color:#91a9b9;white-space:normal}
+.modelGroupCard>strong{font-size:12px;color:#00ddb0;white-space:nowrap}
+.modelGroupArrow{font-size:11px;color:#80a3b8;white-space:nowrap}
+@media(max-width:640px){.brandGroupGrid,.modelGroupGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.brandGroupCard,.modelGroupCard{padding:12px;gap:9px;min-height:88px}.brandGroupIcon,.modelGroupIcon{flex-basis:40px;height:40px}.brandGroupCard>b{font-size:14px}.brandGroupCard>small{right:62px;bottom:13px}.modelGroupCard{flex-wrap:wrap}.modelGroupCard>strong{width:100%;padding-right:49px}.modelGroupArrow{display:none}}
