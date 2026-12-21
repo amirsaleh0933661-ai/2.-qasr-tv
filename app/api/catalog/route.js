@@ -105,11 +105,12 @@ export async function GET(request) {
       const devices=listFrom(payload).map(x=>normalizeDevice(x,brandName)).filter(Boolean);
       return Response.json({ok:true,source:"MobileAPI",brand:brandName,page,items:devices,count:devices.length,total:payload?.count??payload?.total??null,totalPages:payload?.total_pages??payload?.totalPages??null,hasMore:payload?.has_next??payload?.hasNext??Boolean(payload?.next),next:payload?.next??null},{headers:{"Cache-Control":"no-store"}});
     }
-    if(mode==="latest"){
+    if(mode==="latest"||mode==="year"){
       const page=Math.max(1,Math.min(1000,Number(searchParams.get("page")||1)));
-      const payload=await mobileRequest("/devices/by-type/",{type:"phone",page,limit:50});
-      const items=listFrom(payload).map(x=>normalizeDevice(x)).filter(Boolean);
-      return Response.json({ok:true,source:"MobileAPI",page,items,total:payload?.count??payload?.total??null,totalPages:payload?.total_pages??payload?.totalPages??null,hasMore:payload?.has_next??payload?.hasNext??Boolean(payload?.next),next:payload?.next??null},{headers:{"Cache-Control":"no-store"}});
+      const year=Math.max(2020,Math.min(2030,Number(searchParams.get("year")||new Date().getFullYear())));
+      const payload=await mobileRequest("/devices/by-year/",{year,page,limit:50});
+      const items=listFrom(payload).map(x=>normalizeDevice(x)).filter(Boolean).map(x=>({...x,releaseDate:x.raw?.release_date||x.raw?.releaseDate||String(year)}));
+      return Response.json({ok:true,source:"MobileAPI",year,page,items,total:payload?.count??payload?.total??null,totalPages:payload?.total_pages??payload?.totalPages??null,hasMore:payload?.has_next??payload?.hasNext??Boolean(payload?.next),next:payload?.next??null},{headers:{"Cache-Control":"no-store"}});
     }
     const model=(searchParams.get("model")||"").trim();
     if(model.length<2||model.length>100)return Response.json({ok:false,error:"نام مدل را وارد کنید."},{status:400});
