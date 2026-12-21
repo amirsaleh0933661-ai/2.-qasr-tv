@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Activity, Smartphone, TrendingUp, TrendingDown, Wifi, Clock3, Search, Settings2 } from "lucide-react";
+import Link from "next/link";
 
 const initial = [
   {brand:"Samsung",model:"Galaxy A07",memory:"4/128",price:14900000,change:1.8,tag:"اقتصادی"},
@@ -17,7 +18,7 @@ export default function Home(){
  const brands=["همه",...new Set(items.map(x=>x.brand))];
  const shown=items.filter(x=>(tab==="همه"||x.brand===tab)&&((x.model+" "+x.brand).toLowerCase().includes(q.toLowerCase())));
  return <main className="shell">
-  <header className="top"><div className="brand"><div className="logo">Q</div><div><b>QASR <em>TV</em></b><small>SMART MOBILE MARKET</small></div></div><div className="live"><span/> بازار زنده <span className="muted">● اتصال آنلاین</span></div><div className="time"><Clock3 size={16}/> {new Date().toLocaleDateString("fa-IR")}</div></header>
+  <header className="top"><div className="brand"><div className="logo">Q</div><div><b>QASR <em>TV</em></b><small>SMART MOBILE MARKET</small></div></div><div className="live"><span/> بازار زنده <span className="muted">● اتصال آنلاین</span></div><div className="time"><Link href="/manage" className="manageLink"><Settings2 size={15}/> مدیریت</Link><Clock3 size={16}/> {new Date().toLocaleDateString("fa-IR")}</div></header>
   <section className="hero"><div><div className="eyebrow"><Activity size={15}/> MARKET OVERVIEW / IRAN</div><h1>نبض بازار <span>موبایل</span></h1><p>رصد هوشمند قیمت‌ها، تغییرات بازار و تازه‌ترین مدل‌ها</p></div><div className="heroMark">Q<span>TV</span></div></section>
   <section className="stats">
    <div className="stat"><label>شاخص بازار موبایل</label><strong>۲,۴۸۶.۳ <small className="up">▲ ۱.۲٪</small></strong><span>برآورد تغییرات امروز</span></div>
@@ -25,7 +26,7 @@ export default function Home(){
    <div className="stat"><label>مدل‌های تحت رصد</label><strong>{items.length.toLocaleString("fa-IR")} <small>مدل</small></strong><span>فهرست نمایشی اولیه</span></div>
    <div className="stat"><label>وضعیت سامانه</label><strong className="up">فعال <Wifi size={19}/></strong><span>نمایشگر بازار قصر</span></div>
   </section>
-  <section className="marketHead"><div><div className="eyebrow">PRICE TRACKER</div><h2>تابلوی قیمت روز</h2></div><div className="search"><Search size={17}/><input placeholder="جستجوی مدل یا برند..." value={q} onChange={e=>setQ(e.target.value)}/></div></section>
+  <section className="marketHead"><div><div className="eyebrow">PRICE TRACKER</div><h2>تابلوی قیمت روز <small className="demoLabel">داده‌های نمونه تا اتصال منبع بازار</small></h2></div><div className="search"><Search size={17}/><input placeholder="جستجوی مدل یا برند..." value={q} onChange={e=>setQ(e.target.value)}/></div></section>
   <nav className="tabs">{brands.map(b=><button className={tab===b?"selected":""} onClick={()=>setTab(b)} key={b}>{b}</button>)}</nav>
   <section className="tableWrap"><table><thead><tr><th>ردیف</th><th>برند / مدل</th><th>پیکربندی</th><th>قیمت نمایشی</th><th>تغییرات</th><th>وضعیت</th></tr></thead><tbody>{shown.map((x,i)=><tr key={x.model}><td className="dim">{String(i+1).padStart(2,"0")}</td><td><div className="phone"><div className="phoneIcon"><Smartphone size={20}/></div><div><b>{x.model}</b><small>{x.brand}</small></div></div></td><td>{x.memory}</td><td className="price">{toman(x.price)}</td><td className={x.change>=0?"up":"down"}>{x.change>=0?<TrendingUp size={16}/>:<TrendingDown size={16}/>} {Math.abs(x.change).toLocaleString("fa-IR")}٪</td><td><span className="pill">{x.tag}</span></td></tr>)}</tbody></table></section>
   <footer><span>QASR MOBILE · SMART MARKET DISPLAY</span><span><Settings2 size={14}/> پنل مدیریت و تأیید مدل‌ها در مرحله بعد به پروژه Counter متصل می‌شود.</span></footer>
