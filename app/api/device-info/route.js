@@ -1,72 +1,46 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const cleanText = value => String(value || "").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
-async function wikipediaFallback(name) {
-  const url = new URL("https://en.wikipedia.org/w/api.php");
-  url.searchParams.set("action","query");
-  url.searchParams.set("generator","search");
-  url.searchParams.set("gsrsearch",name+" smartphone");
-  url.searchParams.set("gsrnamespace","0");
-  url.searchParams.set("gsrlimit","6");
-  url.searchParams.set("prop","pageimages|extracts");
-  url.searchParams.set("piprop","thumbnail");
-  url.searchParams.set("pithumbsize","700");
-  url.searchParams.set("exintro","1");
-  url.searchParams.set("explaintext","1");
-  url.searchParams.set("format","json");
-  const response=await fetch(url,{headers:{"User-Agent":"QasrTV/1.0 (device catalog)","Accept":"application/json"},next:{revalidate:86400},signal:AbortSignal.timeout(12000)});
-  if(!response.ok)throw new Error("پایگاه اطلاعات عمومی پاسخ نداد.");
-  const data=await response.json();
-  const pages=Object.values(data?.query?.pages||{}).sort((a,b)=>Number(Boolean(b.thumbnail?.source))-Number(Boolean(a.thumbnail?.source)));
-  return pages.slice(0,5).map(p=>({
-    id:String(p.pageid),name:p.title,image:p.thumbnail?.source||null,
-    specifications:p.extract?{"معرفی":cleanText(p.extract).slice(0,900)}:{},
-    source:"Wikipedia"
-  }));
+const TOROB="https://api.torob.com/v4";
+const clean=v=>String(v??"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+const listOf=p=>Array.isArray(p)?p:Array.isArray(p?.results)?p.results:Array.isArray(p?.data)?p.data:[];
+async function torob(path,params={}) {
+ const url=new URL(path,TOROB+"/");
+ for(const [k,v] of Object.entries(params))if(v!==undefined&&v!==null&&v!=="")url.searchParams.set(k,String(v));
+ const r=await fetch(url,{headers:{Accept:"application/json","User-Agent":"Mozilla/5.0 (compatible; QasrMobileCatalog/1.0)"},cache:"no-store",signal:AbortSignal.timeout(18000)});
+ const p=await r.json().catch(()=>null);
+ if(!r.ok)throw new Error(p?.detail||p?.message||"Torob HTTP "+r.status);
+ return p;
+}
+function imageOf(d) {
+ const arr=d?.media_urls||d?.images||d?.image_urls;
+ if(Array.isArray(arr)){const u=arr.find(x=>typeof x==="string"&&/^https?:\/\//i.test(x));if(u)return u;}
+ return d?.image_url||d?.image||d?.thumbnail||d?.thumbnail_url||null;
+}
+function specsOf(d) {
+ const out={},s=d?.structural_specs||d?.key_specs||d?.specifications||d?.specs||{};
+ if(Array.isArray(s))for(const x of s){const k=x.title||x.name||x.key,v=x.value||x.value_text;if(k&&v)out[clean(k)]=clean(v);}
+ else if(s&&typeof s==="object")for(const [k,v] of Object.entries(s))if(v!==null&&v!==""&&typeof v!=="object")out[clean(k.replace(/_/g," "))]=clean(v);
+ return out;
 }
 export async function GET(request) {
-  const {searchParams}=new URL(request.url);
-  const name=(searchParams.get("name")||"").trim();
-  if(name.length<2||name.length>100)return Response.json({ok:false,error:"نام مدل معتبر نیست."},{status:400});
-  const key=process.env.MOBILEAPI_KEY;
-  if(!key){
-    try{
-      const devices=await wikipediaFallback(name);
-      return Response.json({ok:true,source:"Wikipedia",notice:"برای مشخصات تخصصی‌تر، MOBILEAPI_KEY را در Vercel تنظیم کنید.",devices},{headers:{"Cache-Control":"s-maxage=86400, stale-while-revalidate=604800"}});
-    }catch(error){
-      return Response.json({ok:false,error:"دریافت تصویر و اطلاعات عمومی ناموفق بود. "+(error?.message||"")},{status:502});
-    }
-  }
-  try{
-    const response=await fetch("https://api.mobileapi.dev/devices/search/?name="+encodeURIComponent(name),{
-      headers:{Authorization:"Token "+key,Accept:"application/json"},
-      cache:"no-store",signal:AbortSignal.timeout(15000)
-    });
-    const payload=await response.json().catch(()=>null);
-    if(!response.ok)throw new Error(payload?.detail||"پایگاه اطلاعات دستگاه‌ها پاسخ نامعتبر داد.");
-    const candidates=Array.isArray(payload)?payload:Array.isArray(payload?.results)?payload.results:Array.isArray(payload?.data)?payload.data:payload?.device?[payload.device]:payload&&typeof payload==="object"?[payload]:[];
-    const devices=candidates.slice(0,8).map(d=>{
-      const b64=d.main_image_b64||d.image_b64||d.thumbnail_b64;
-      const image=b64?(String(b64).startsWith("data:")?b64:"data:image/jpeg;base64,"+b64):d.main_image||d.image_url||d.image||null;
-      const specifications={};
-      const ignored=new Set(["id","device_id","name","full_name","model","brand","brand_name","manufacturer_name","device_type","main_image_b64","image_b64","thumbnail_b64","image_url","main_image","image","raw"]);
-      const add=(prefix,obj)=>{
-        if(!obj||typeof obj!=="object")return;
-        for(const [key,value] of Object.entries(obj)){
-          if(value===null||value===undefined||value==="")continue;
-          if(typeof value==="object"&&!Array.isArray(value)){add(prefix?prefix+" / "+key:key,value);continue;}
-          if(ignored.has(key))continue;
-          const label=prefix?prefix+" / "+key:key.replace(/_/g," ");
-          specifications[label]=Array.isArray(value)?value.join(", "):String(value);
-        }
-      };
-      add("",d);
-      const brand=typeof d.brand==="object"?d.brand?.name:d.brand;
-      return {id:d.id,name:d.name||d.full_name||d.model||name,brand:brand||d.brand_name||"",image,specifications,raw:d,source:"MobileAPI"};
-    });
-    return Response.json({ok:true,source:"MobileAPI",devices},{headers:{"Cache-Control":"s-maxage=86400, stale-while-revalidate=604800"}});
-  }catch(error){
-    return Response.json({ok:false,error:error?.message||"دریافت مشخصات ناموفق بود."},{status:502});
-  }
+ const {searchParams}=new URL(request.url),name=(searchParams.get("name")||"").trim();
+ if(name.length<2||name.length>100)return Response.json({ok:false,error:"نام مدل معتبر نیست."},{status:400});
+ try {
+  const results=await torob("/base-product/search/",{q:name,page:0,size:8,sort:"popularity",source:"torob_search"});
+  const candidates=listOf(results).filter(x=>!x.is_adv).slice(0,6);
+  const devices=await Promise.all(candidates.map(async item=>{
+   const prk=item.random_key||item.prk;
+   let detail={};
+   if(prk)try{detail=await torob("/base-product/details/",{prk});}catch{}
+   const merged={...item,...detail};
+   const rawSpecs=specsOf(merged);
+   const sellerPrice=Number(merged.price||merged.min_price)||null;
+   return {id:String(prk||item.id||item.name1),name:clean(item.name1||item.name2||name),brand:clean(item.brand||item.brand_name||""),image:imageOf(merged),specifications:rawSpecs,priceToman:sellerPrice,price:sellerPrice,productUrl:prk?"https://torob.com/p/"+prk+"/":null,source:"Torob",raw:merged};
+  }));
+  return Response.json({ok:true,source:"Torob",devices},{headers:{"Cache-Control":"no-store"}});
+ } catch(error) {
+  console.error("Qasr Torob device info:",error?.message);
+  return Response.json({ok:false,error:"دریافت عکس و مشخصات از ترب ناموفق بود: "+(error?.message||"")},{status:502,headers:{"Cache-Control":"no-store"}});
+ }
 }
