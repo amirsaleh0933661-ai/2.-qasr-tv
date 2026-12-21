@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
-import {Search,ShoppingBag,Menu,ChevronLeft,ArrowLeft,Smartphone,Camera,Battery,Monitor,Cpu,ShieldCheck,Truck,Headphones,Heart,SlidersHorizontal,X,RefreshCw,Star,CheckCircle2} from "lucide-react";
+import {Search,Menu,ChevronLeft,ArrowLeft,Smartphone,ShieldCheck,Truck,Headphones,Heart,SlidersHorizontal,X,RefreshCw,Star,CheckCircle2} from "lucide-react";
 import {calculateDisplayPrice} from "../lib/pricing";
 
 const money=n=>new Intl.NumberFormat("fa-IR").format(Number(n)||0);
@@ -55,7 +55,7 @@ export default function Home(){
   <header className="shopHeader">
    <Link href="/" className="shopLogo"><span className="shopLogoMark">Q</span><span><b>قصر موبایل</b><small>QASR MOBILE</small></span></Link>
    <nav className="shopMainNav"><a href="#new-arrivals" className="selected">جدیدترین گوشی‌ها</a><a href="#brands">برندها</a><a href="#why-qasr">چرا قصر موبایل؟</a></nav>
-   <div className="shopHeaderActions"><button className="shopIconButton" onClick={()=>document.getElementById("shop-search")?.focus()} aria-label="جستجو"><Search size={19}/></button><Link href="/manage" className="shopAdminLink">پنل مدیریت <ArrowLeft size={15}/></Link><button className="shopMobileMenu" aria-label="منو"><Menu/></button></div>
+   <div className="shopHeaderActions"><button className="shopIconButton" onClick={()=>document.getElementById("shop-search")?.focus()} aria-label="جستجو"><Search size={19}/></button><Link href="/manage" className="shopAdminLink">پنل مدیریت <ArrowLeft size={15}/></Link><button className="shopMobileMenu" aria-label="رفتن به ویترین" onClick={()=>document.getElementById("new-arrivals")?.scrollIntoView({behavior:"smooth"})}><Menu/></button></div>
   </header>
 
   <section className="shopHero">
