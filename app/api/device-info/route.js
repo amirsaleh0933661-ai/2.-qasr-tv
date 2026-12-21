@@ -1,31 +1,58 @@
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const cleanText = value => String(value || "").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+async function wikipediaFallback(name) {
+  const url = new URL("https://en.wikipedia.org/w/api.php");
+  url.searchParams.set("action","query");
+  url.searchParams.set("generator","search");
+  url.searchParams.set("gsrsearch",name+" smartphone");
+  url.searchParams.set("gsrnamespace","0");
+  url.searchParams.set("gsrlimit","6");
+  url.searchParams.set("prop","pageimages|extracts");
+  url.searchParams.set("piprop","thumbnail");
+  url.searchParams.set("pithumbsize","700");
+  url.searchParams.set("exintro","1");
+  url.searchParams.set("explaintext","1");
+  url.searchParams.set("format","json");
+  const response=await fetch(url,{headers:{"User-Agent":"QasrTV/1.0 (device catalog)","Accept":"application/json"},next:{revalidate:86400},signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw new Error("پایگاه اطلاعات عمومی پاسخ نداد.");
+  const data=await response.json();
+  const pages=Object.values(data?.query?.pages||{}).sort((a,b)=>Number(Boolean(b.thumbnail?.source))-Number(Boolean(a.thumbnail?.source)));
+  return pages.slice(0,5).map(p=>({
+    id:String(p.pageid),name:p.title,image:p.thumbnail?.source||null,
+    specifications:p.extract?{"معرفی":cleanText(p.extract).slice(0,900)}:{},
+    source:"Wikipedia"
+  }));
+}
 export async function GET(request) {
-  const key = process.env.MOBILEAPI_KEY;
-  if (!key) return Response.json({ ok:false, error:"MOBILEAPI_KEY_MISSING" }, { status:503 });
-  const { searchParams } = new URL(request.url);
-  const name = (searchParams.get("name") || "").trim();
-  if (name.length < 2 || name.length > 100) return Response.json({ok:false,error:"نام مدل معتبر نیست."},{status:400});
-  const response = await fetch("https://api.mobileapi.dev/devices/search/?name="+encodeURIComponent(name), {
-    headers:{ Authorization:"Token "+key, Accept:"application/json" },
-    cache:"force-cache", next:{revalidate:86400}
-  });
-  const payload = await response.json().catch(()=>null);
-  if (!response.ok) return Response.json({ok:false,error:payload?.detail || "دریافت مشخصات از پایگاه دستگاه‌ها ناموفق بود."},{status:response.status});
-  const candidates = Array.isArray(payload) ? payload : Array.isArray(payload?.results) ? payload.results : Array.isArray(payload?.data) ? payload.data : payload?.device ? [payload.device] : payload && typeof payload==="object" ? [payload] : [];
-  const clean = candidates.slice(0,8).map(d=>{
-    const image = d.main_image_b64 ? (String(d.main_image_b64).startsWith("data:")?d.main_image_b64:"data:image/jpeg;base64,"+d.main_image_b64) : d.main_image || d.image_url || d.image || null;
-    const specs = {
-      display:d.display || d.screen || d.screen_size || d.screen_resolution,
-      chipset:d.hardware || d.chipset || d.processor,
-      ram:d.ram || d.ram_size,
-      storage:d.storage || d.internal_storage || d.memory,
-      rearCamera:d.camera || d.main_camera,
-      selfieCamera:d.selfie_camera,
-      battery:d.battery_capacity || d.battery,
-      network:d.technology || d.network,
-      os:d.os || d.platform
-    };
-    return {id:d.id,name:d.name || d.model || name,brand:d.brand?.name || d.brand || "",image,specifications:Object.fromEntries(Object.entries(specs).filter(([,v])=>v!==null&&v!==undefined&&v!=="")),raw:d};
-  });
-  return Response.json({ok:true,devices:clean},{headers:{"Cache-Control":"s-maxage=86400, stale-while-revalidate=604800"}});
+  const {searchParams}=new URL(request.url);
+  const name=(searchParams.get("name")||"").trim();
+  if(name.length<2||name.length>100)return Response.json({ok:false,error:"نام مدل معتبر نیست."},{status:400});
+  const key=process.env.MOBILEAPI_KEY;
+  if(!key){
+    try{
+      const devices=await wikipediaFallback(name);
+      return Response.json({ok:true,source:"Wikipedia",notice:"برای مشخصات تخصصی‌تر، MOBILEAPI_KEY را در Vercel تنظیم کنید.",devices},{headers:{"Cache-Control":"s-maxage=86400, stale-while-revalidate=604800"}});
+    }catch(error){
+      return Response.json({ok:false,error:"دریافت تصویر و اطلاعات عمومی ناموفق بود. "+(error?.message||"")},{status:502});
+    }
+  }
+  try{
+    const response=await fetch("https://api.mobileapi.dev/devices/search/?name="+encodeURIComponent(name),{
+      headers:{Authorization:"Token "+key,Accept:"application/json"},
+      cache:"no-store",signal:AbortSignal.timeout(15000)
+    });
+    const payload=await response.json().catch(()=>null);
+    if(!response.ok)throw new Error(payload?.detail||"پایگاه اطلاعات دستگاه‌ها پاسخ نامعتبر داد.");
+    const candidates=Array.isArray(payload)?payload:Array.isArray(payload?.results)?payload.results:Array.isArray(payload?.data)?payload.data:payload?.device?[payload.device]:payload&&typeof payload==="object"?[payload]:[];
+    const devices=candidates.slice(0,8).map(d=>{
+      const image=d.main_image_b64?(String(d.main_image_b64).startsWith("data:")?d.main_image_b64:"data:image/jpeg;base64,"+d.main_image_b64):d.main_image||d.image_url||d.image||null;
+      const specs={نمایشگر:d.display||d.screen||d.screen_size||d.screen_resolution,پردازنده:d.hardware||d.chipset||d.processor,رم:d.ram||d.ram_size,حافظه:d.storage||d.internal_storage||d.memory,دوربین:d.camera||d.main_camera,دوربین_سلفی:d.selfie_camera,باتری:d.battery_capacity||d.battery,شبکه:d.technology||d.network,سیستم_عامل:d.os||d.platform};
+      return {id:d.id,name:d.name||d.model||name,brand:d.brand?.name||d.brand||"",image,specifications:Object.fromEntries(Object.entries(specs).filter(([,v])=>v!==null&&v!==undefined&&v!=="")),raw:d,source:"MobileAPI"};
+    });
+    return Response.json({ok:true,source:"MobileAPI",devices},{headers:{"Cache-Control":"s-maxage=86400, stale-while-revalidate=604800"}});
+  }catch(error){
+    return Response.json({ok:false,error:error?.message||"دریافت مشخصات ناموفق بود."},{status:502});
+  }
 }
