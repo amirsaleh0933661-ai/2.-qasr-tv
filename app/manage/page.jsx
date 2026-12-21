@@ -6,7 +6,7 @@ import {calculateDisplayPrice,normalizeCandidate} from "../../lib/pricing";
 
 const starter=[{brand:"Samsung",percent:4,fixedToman:0,roundTo:100000},{brand:"Xiaomi",percent:4,fixedToman:0,roundTo:100000},{brand:"Apple",percent:3,fixedToman:0,roundTo:100000}];
 
-function findRecords(payload) {
+function toEnglishDigits(value){return String(value??"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));}\n\nfunction findRecords(payload) {
   const found=[];
   const seen=new Set();
   const visit=(value)=>{
@@ -18,7 +18,7 @@ function findRecords(payload) {
     const brand=value.brand??value.brand_name??value.manufacturer??"";
     if(model && typeof model==="string" && String(model).length>2){
       const key=[brand,model,value.variant??value.memory??"",price??""].join("|");
-      if(!seen.has(key)){seen.add(key);found.push({brand:String(brand),model:String(model),variant:String(value.variant??value.memory??value.storage??""),priceToman:Number(String(price??"").replace(/[^0-9.]/g,""))||null});}
+      if(!seen.has(key)){seen.add(key);found.push({brand:String(brand),model:String(model),variant:String(value.variant??value.memory??value.storage??""),priceToman:Number(toEnglishDigits(price??"").replace(/[^0-9.]/g,""))||null});}
     }
     Object.values(value).forEach(visit);
   };
