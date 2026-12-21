@@ -1,0 +1,56 @@
+/* QASR MOBILE — clean bright market board */
+.tradingShell{background:#f4f7fb!important;color:#172b3b!important;min-height:100vh;padding:18px clamp(16px,3vw,48px) 28px!important;overflow:visible!important}
+.tradingTop{background:#fff;border:1px solid #e4eaf1;border-radius:14px;padding:0 20px;box-shadow:0 5px 22px #203b5510}
+.tradingLogo{border:0!important;background:linear-gradient(145deg,#173e66,#246ba4)!important;color:#fff!important;border-radius:12px;box-shadow:0 5px 14px #17436a28!important}
+.tradingLogo span{background:#fff!important;color:#245b88!important;border-radius:4px}
+.tradingBrand b{color:#19344c!important;letter-spacing:.5px!important}.tradingBrand em,.footerBrand em{color:#c28a36!important}.tradingBrand small{color:#8495a5!important;letter-spacing:1px!important}
+.exchangeNav span{color:#63788b!important;border-radius:8px}.exchangeNav .navActive{background:#edf5fc!important;border-color:#d6e6f4!important;color:#1c5f96!important}
+.tradingTools{gap:12px}.marketLive{color:#557b69!important}.marketLive i,.sessionLabel i,.metricDot,.footerSignal i{background:#20ad78!important;box-shadow:0 0 0 4px #20ad781a!important}
+.digitalClock{color:#536b7d!important}
+.manageLink{color:#fff!important;background:#1f5f91!important;border:1px solid #1f5f91!important;border-radius:8px!important;margin:0!important;padding:9px 14px!important}
+.exchangeHeadline{padding:30px 6px 23px!important}.eyebrow,.panelEyebrow{color:#9a6b27!important;letter-spacing:.7px!important}
+.exchangeHeadline h1{color:#1b344a!important}.exchangeHeadline h1 span{color:#286b9f!important;text-shadow:none!important}
+.exchangeHeadline p{color:#708396!important}
+.headlineRight{background:#fff!important;border:1px solid #e1e8ef!important;border-radius:12px!important;box-shadow:0 5px 18px #233c5410}
+.sessionLabel{color:#20855e!important}.headlineRight b{color:#243d52!important}.headlineRight small{color:#8393a2!important}
+.tickerBoard{border:0!important;border-radius:10px!important;background:#173650!important;box-shadow:0 5px 16px #17365016}
+.tickerLabel{background:#214d72!important;border:0!important;color:#fff!important}.tickerItem{border-color:#ffffff20!important}.tickerItem b{color:#eaf3fb!important}.tickerItem strong{color:#f4cb83!important}
+.exchangeMetrics{gap:13px!important}.metricCard{background:#fff!important;border:1px solid #e3eaf1!important;border-radius:12px!important;box-shadow:0 5px 18px #203b5509!important;min-height:120px!important}
+.metricCard:after{background:#2c79b4!important}.metricTop{color:#657b8e!important}.metricTop svg{color:#397cac!important}
+.metricCard strong{color:#1c3c56!important}.metricCard strong small{color:#7890a3!important}.metricCard>small{color:#8393a2!important}.metricFoot{color:#8b9aaa!important}
+.metricPrimary{background:linear-gradient(145deg,#fff,#f1f7fc)!important}.metricPrimary strong{color:#1d669d!important}
+.metricOk{color:#16845c!important}
+.tradingGrid{gap:14px!important;margin-top:14px!important}
+.terminalPanel{background:#fff!important;border:1px solid #e2e9f0!important;border-radius:13px!important;box-shadow:0 5px 20px #203b5509!important}
+.terminalPanelHead h2{color:#20394f!important}.terminalPanelHead h2 small{color:#9aa8b4!important}.chartPeriod{background:#f4f7fa!important;border:1px solid #e5ebf1!important;color:#607589!important;border-radius:7px!important}
+.chartSummary{border-color:#edf0f4!important}.chartSummary small{color:#8192a1!important}.chartSummary b{color:#2c6590!important}.neutralBadge{background:#f4f6f8!important;border-color:#e4e9ee!important;color:#718394!important}
+.chartCanvas{background:#fbfcfe!important;border:1px solid #edf1f5!important;border-radius:9px!important}.chartLegend{color:#728597!important}.chartDemo{color:#a1aeb9!important}.chartAxis{color:#91a0ad!important}
+.chartCanvas svg line[stroke="#1b3040"]{stroke:#dce5ed!important}.chartCanvas svg line[stroke="#142838"]{stroke:#e8eef3!important}
+.pulseRow{border-color:#edf1f4!important;color:#748798!important}.pulseRow b{color:#29465e!important}
+.marketStatusBox{background:#f2f8f5!important;border:1px solid #dceee4!important;border-radius:9px!important;color:#416d57!important}.marketStatusBox b{color:#2d6048!important}.marketStatusBox small{color:#789383!important}.statusIcon{background:#e2f2e9!important;color:#249266!important}
+.refreshMarket{background:#1e6598!important;border:1px solid #1e6598!important;border-radius:8px!important;color:#fff!important}
+.listedSection{margin-top:15px!important;background:#fff!important;border:1px solid #e1e8ef!important;border-radius:14px!important;padding:22px!important;box-shadow:0 5px 22px #203b550a!important}
+.listedHead h2{color:#1d354a!important}.listedHead p{color:#8292a0!important}.watchTools{gap:8px}
+.terminalSearch{background:#f8fafc!important;border:1px solid #dce5ed!important;border-radius:8px!important;color:#7890a2!important}.terminalSearch input{color:#263e52!important}.terminalSearch input::placeholder{color:#a0adb8!important}
+.refreshIcon{background:#eff5fa!important;border:1px solid #dce7f0!important;color:#2e6d9d!important;border-radius:8px!important}
+.brandGroupGrid,.modelGroupGrid{grid-template-columns:repeat(auto-fill,minmax(225px,1fr))!important;gap:13px!important;margin-top:20px!important}
+.brandGroupCard,.modelGroupCard{background:#fff!important;border:1px solid #e2e9ef!important;border-radius:12px!important;color:#263e52!important;box-shadow:0 3px 12px #203b5508!important;min-height:104px!important}
+.brandGroupCard:hover,.modelGroupCard:hover{border-color:#8bb7d7!important;transform:translateY(-2px);box-shadow:0 10px 24px #1c5e9414!important}
+.brandGroupIcon,.modelGroupIcon{background:#edf5fb!important;color:#2b70a5!important;border-radius:10px!important}
+.brandGroupCard>b{color:#203b52!important}.brandGroupCard>small{color:#8798a6!important}.brandGroupArrow{color:#3478a8!important}
+.brandBackButton{background:#edf5fb!important;border:1px solid #d7e5f0!important;color:#2b6795!important;border-radius:8px!important;font-family:inherit!important}
+.modelGroupInfo>b{color:#243e54!important;font-size:15px!important;line-height:1.7}.modelGroupInfo>small{color:#8394a2!important;line-height:1.8}
+.modelGroupCard>strong{color:#18845d!important;font-size:12px!important}.modelGroupArrow{color:#648198!important}
+.emptyExchange{color:#758a9c!important}
+.modelOverlay{background:#172d40a8!important;backdrop-filter:blur(5px)}
+.modelDetail{background:#fff!important;color:#243b50!important;border:1px solid #e4eaf0!important;border-radius:16px!important;box-shadow:0 24px 80px #102b4438!important;overflow:hidden}
+.modelHeroImage{background:linear-gradient(145deg,#f7f9fb,#edf3f7)!important}.modelHeroImage>span{color:#8d9ba7!important}.deviceNoPhoto{color:#6e91aa!important}.deviceNoPhoto small{color:#8798a5!important}
+.modelDetailBody{background:#fff!important;color:#263f54!important}.modelDetailBody h2{color:#1f3a52!important}.modelVariant{color:#8293a1!important}.modelPrice{color:#1d7b59!important}
+.modelDetailBody h3{color:#2b465d!important;border-color:#edf1f4!important}.modelSpecs>div{background:#f7f9fb!important;border:1px solid #e9eef2!important}.modelSpecs small{color:#8b9aa6!important}.modelSpecs b{color:#334e63!important}
+.torobVariantGroup{background:#f8fafc!important;border:1px solid #e5ebf0!important}.torobVariantGroup>b{color:#286b9f!important}.torobVariantGroup a{background:#fff!important;border:1px solid #e6edf2!important;color:#3b5367!important}.torobVariantGroup a:hover{border-color:#9bbdd7!important;box-shadow:0 3px 12px #286b9f12!important}.torobVariantGroup a strong{color:#18845d!important}
+.modelSourceNote{background:#f7f9fb!important;border-color:#e6edf2!important;color:#7a8d9d!important}
+.modelClose{background:#fff!important;border:1px solid #e0e7ed!important;color:#4e6578!important;border-radius:50%!important}
+.torobGallery button{background:#fff!important;border-color:#dce6ee!important}.torobGallery button.active{border-color:#347eae!important;box-shadow:0 0 0 2px #347eae20!important}
+.exchangeFooter{border-top:1px solid #e2e9ef!important;color:#8b9aa7!important;padding-top:18px!important}.footerBrand{color:#26435a!important}.footerBrand em{color:#bd8738!important}.footerBrand span{color:#93a1ac!important}.footerSignal{color:#25815d!important}
+@media(max-width:850px){.tradingShell{padding:12px!important}.tradingTop{height:auto;min-height:62px;flex-wrap:wrap;padding:10px 12px}.exchangeNav{order:3;flex-basis:100%;justify-content:flex-start;overflow:auto}.exchangeHeadline{align-items:flex-start;gap:14px;flex-direction:column}.headlineRight{width:100%}.exchangeMetrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}.tradingGrid{grid-template-columns:1fr!important}.listedSection{padding:15px!important}}
+@media(max-width:560px){.tradingBrand{min-width:0}.tradingBrand b{font-size:14px}.tradingBrand small{font-size:7px}.tradingTools{gap:8px}.marketLive{display:none}.digitalClock{font-size:9px}.exchangeNav span{padding:7px 9px;font-size:9px}.exchangeHeadline h1{font-size:29px}.exchangeMetrics{gap:8px!important}.metricCard{padding:12px!important;min-height:108px!important}.metricCard strong{font-size:19px!important}.listedHead{align-items:stretch!important;flex-direction:column!important;gap:12px}.watchTools{width:100%}.terminalSearch{flex:1}.brandGroupGrid,.modelGroupGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}.brandGroupCard,.modelGroupCard{padding:10px!important;min-height:88px!important;gap:8px!important}.brandGroupCard>b{font-size:12px!important}.brandGroupCard>small{right:59px!important;bottom:12px!important}.modelGroupCard{flex-wrap:wrap}.modelGroupInfo>b{font-size:12px!important}.modelGroupInfo>small{font-size:9px!important}.modelGroupCard>strong{width:100%;padding-right:46px}.modelGroupArrow{display:none}.modelDetail{grid-template-columns:1fr!important;max-height:92vh!important;overflow:auto!important}.modelHeroImage{min-height:260px!important}.modelDetailBody{padding:20px!important}.exchangeFooter{flex-direction:column!important;align-items:flex-start!important;gap:9px!important}}
