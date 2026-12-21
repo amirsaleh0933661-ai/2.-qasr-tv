@@ -160,6 +160,26 @@ export async function GET(request) {
   const model=(searchParams.get("model")||"").trim();
   const mode=searchParams.get("mode")||"search";
   try {
+    if (mode==="brands") {
+      const data=await requestApi({action:"brands"});
+      const brands=brandObjects(data);
+      const unique=[...new Map(brands.map(b=>{
+        const id=first(b,["id","brand_id","brandId","brandID","value","code"]);
+        const name=String(first(b,["brand","brand_name","brandName","brand_title","brandTitle","name","title","label","manufacturer","fa_name","en_name"])||"نامشخص");
+        return [String(id),{id:String(id),name}];
+      })).values()];
+      if(!unique.length)return Response.json({ok:false,error:"فهرست برندهای مجید API قابل تشخیص نیست."},{status:502});
+      return Response.json({ok:true,brands:unique},{headers:{"Cache-Control":"no-store"}});
+    }
+    if (mode==="brand") {
+      const brandId=(searchParams.get("brand")||"").trim();
+      const page=Math.max(1,Math.min(20,Number(searchParams.get("page")||1)));
+      const brandName=(searchParams.get("brandName")||"").trim()||"نامشخص";
+      if(!brandId)return Response.json({ok:false,error:"شناسه برند وارد نشده است."},{status:400});
+      const data=await requestApi({action:"brand",brand:brandId,page});
+      const items=phoneObjects(data,brandName);
+      return Response.json({ok:true,brand:brandName,page,items,pageInfo:pageInfo(data),count:getArraySize(data)},{headers:{"Cache-Control":"no-store"}});
+    }
     if (mode==="latest") {
       const brandsData=await requestApi({action:"brands"});
       const brands=brandObjects(brandsData);
