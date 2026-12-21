@@ -52,6 +52,7 @@ export default function Home(){
   const [refreshing,setRefreshing]=useState(false);
   const [dataStatus,setDataStatus]=useState("در انتظار داده");
   const [lastSync,setLastSync]=useState("—");
+  const [selectedBrand,setSelectedBrand]=useState("");
   const [selectedModel,setSelectedModel]=useState(null);
   const [selectedDetails,setSelectedDetails]=useState(null);
   const [selectedPhoto,setSelectedPhoto]=useState("");
@@ -103,8 +104,19 @@ export default function Home(){
     return()=>{active=false;};
   },[selectedModel?.id]);
 
-  const brands=useMemo(()=>["همه",...new Set(items.map(x=>x.brand))],[items]);
-  const shown=useMemo(()=>items.filter(x=>(tab==="همه"||x.brand===tab)&&((x.model+" "+x.brand).toLowerCase().includes(q.toLowerCase()))),[items,tab,q]);
+  const brands=useMemo(()=>[...new Set(items.map(x=>x.brand).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa")),[items]);
+  const modelsByBrand=useMemo(()=>{
+    const map=new Map();
+    items.forEach(x=>{
+      const key=(x.brand||"نامشخص")+"|"+(x.model||"مدل نامشخص");
+      if(!map.has(key))map.set(key,{...x,variants:[]});
+      const group=map.get(key);
+      const variant=x.memory&&x.memory!=="—"?x.memory:"";
+      if(variant&&!group.variants.includes(variant))group.variants.push(variant);
+      if(Number(x.price)>0&&(!Number(group.price)||Number(x.price)<Number(group.price)))group.price=x.price;
+    });
+    return [...map.values()].filter(x=>!selectedBrand||x.brand===selectedBrand).filter(x=>(x.model+" "+x.brand).toLowerCase().includes(q.toLowerCase()));
+  },[items,selectedBrand,q]);
   const totalValue=items.reduce((sum,x)=>sum+(Number(x.price)||0),0);
   const pricedItems=items.filter(x=>Number(x.price)>0);
   const average=pricedItems.length?Math.round(pricedItems.reduce((sum,x)=>sum+Number(x.price),0)/pricedItems.length):0;
@@ -158,11 +170,9 @@ export default function Home(){
     </section>
 
     <section className="listedSection">
-      <div className="listedHead"><div><span className="panelEyebrow">LIVE ASSET WATCHLIST</span><h2>دیده‌بان مدل‌های موبایل</h2><p>تابلوی زنده مدل‌های بازار قصر موبایل</p></div><div className="watchTools"><div className="terminalSearch"><Search size={15}/><input placeholder="جستجوی نماد یا برند..." value={q} onChange={e=>setQ(e.target.value)}/></div><button className="refreshIcon" onClick={refresh} title="بروزرسانی"><RefreshCw size={15}/></button></div></div>
-      <nav className="exchangeTabs">{brands.map(b=><button className={tab===b?"active":""} onClick={()=>setTab(b)} key={b}>{b}</button>)}</nav>
-      <div className="assetTableWrap"><table className="assetTable"><thead><tr><th>نماد / مدل</th><th>پیکربندی</th><th>قیمت تابلو</th><th>تغییرات</th><th>وضعیت</th><th>منبع</th></tr></thead><tbody>
-        {shown.length?shown.map((x,i)=><tr key={x.id||x.model} className="assetClickable" onClick={()=>setSelectedModel(x)} tabIndex={0} onKeyDown={e=>e.key==="Enter"&&setSelectedModel(x)}><td><div className="assetName"><DeviceGlyph index={i}/><div><b>{x.model}</b><small>{x.brand}</small></div></div></td><td>{x.memory}</td><td className="assetPrice">{x.price?toman(x.price):"قیمت ثبت نشده"}</td><td><span className="noChange">—</span></td><td><span className="listedPill"><i/> مشاهده جزئیات</span></td><td className="sourceCell">{x.source}</td></tr>):<tr><td colSpan="6"><div className="emptyExchange"><div className="emptyDevice"><Smartphone size={25}/></div><b>{items.length?"نمادی با این مشخصات پیدا نشد":"تابلو در انتظار تأیید نمادهاست"}</b><span>{items.length?"عبارت جستجو یا فیلتر برند را تغییر دهید.":"مدل‌ها، تصاویر و مشخصات دریافت‌شده به‌صورت خودکار در این تابلو نمایش داده می‌شوند."}</span></div></td></tr>}
-      </tbody></table></div>
+      <div className="listedHead"><div><span className="panelEyebrow">BRAND → MODEL → VARIANT</span><h2>{selectedBrand?"مدل‌های "+selectedBrand:"انتخاب برند موبایل"}</h2><p>{selectedBrand?"یک مدل را انتخاب کنید تا تصاویر، مشخصات و قیمت هر رم و حافظه نمایش داده شود.":"ابتدا برند را انتخاب کنید؛ سپس مدل و در مرحله بعد ظرفیت‌ها و قیمت‌ها را ببینید."}</p></div><div className="watchTools"><div className="terminalSearch"><Search size={15}/><input placeholder="جستجوی برند یا مدل..." value={q} onChange={e=>setQ(e.target.value)}/></div><button className="refreshIcon" onClick={refresh} title="بروزرسانی"><RefreshCw size={15}/></button></div></div>
+      {selectedBrand&&<button className="brandBackButton" onClick={()=>{setSelectedBrand("");setQ("");}}>← بازگشت به برندها</button>}
+      {!selectedBrand?<div className="brandGroupGrid">{brands.filter(b=>b.toLowerCase().includes(q.toLowerCase())).map((b,i)=><button className="brandGroupCard" key={b} onClick={()=>{setSelectedBrand(b);setQ("");}}><span className="brandGroupIcon"><Smartphone size={25}/></span><b>{b}</b><small>{items.filter(x=>x.brand===b).reduce((a,x)=>a+(a.includes(x.model)?0:1),0)} مدل</small><span className="brandGroupArrow">←</span></button>)}</div>:<div className="modelGroupGrid">{modelsByBrand.map((x,i)=><button className="modelGroupCard" key={x.id||x.model} onClick={()=>setSelectedModel(x)}><span className="modelGroupIcon"><Smartphone size={26}/></span><span className="modelGroupInfo"><b>{x.model}</b><small>{x.variants.length?x.variants.join(" · "):"مشاهده ظرفیت‌ها و مشخصات"}</small></span><strong>{x.price?toman(x.price):"استعلام قیمت"}</strong><span className="modelGroupArrow">جزئیات ←</span></button>)}{!modelsByBrand.length&&<div className="emptyExchange"><b>مدلی پیدا نشد</b><span>عبارت جستجو را تغییر دهید.</span></div>}</div>}
     </section>
 
     {selectedModel&&<div className="modelOverlay" onClick={()=>setSelectedModel(null)}><section className="modelDetail" onClick={e=>e.stopPropagation()}><button className="modelClose" onClick={()=>setSelectedModel(null)}>×</button><div className="modelHeroImage">{(selectedPhoto||selectedDetails?.image||selectedModel.image)?<img src={selectedPhoto||selectedDetails?.image||selectedModel.image} alt={selectedModel.model}/>:<div className="deviceNoPhoto"><Smartphone size={58}/><small>تصویر دیجی‌کالا در دسترس نیست</small></div>}<span>QASR DEVICE PROFILE</span>{(selectedDetails?.images||[]).length>1&&<div className="torobGallery">{selectedDetails.images.map((src,i)=><button key={src} className={(selectedPhoto||selectedDetails.image)===src?"active":""} onClick={()=>setSelectedPhoto(src)}><img src={src} alt={"تصویر "+(i+1)}/></button>)}</div>}</div><div className="modelDetailBody"><div className="panelEyebrow">{selectedModel.brand} · DEVICE PROFILE</div><h2>{selectedModel.model}</h2><p className="modelVariant">{selectedModel.memory&&selectedModel.memory!=="—"?selectedModel.memory:"ظرفیت ثبت‌شده در منبع مشخص نشده"}</p><div className="modelPrice">{toman(selectedModel.price)}</div><h3>قیمت نسخه‌های رم و حافظه</h3>{selectedDetails?.variants?.length?<div className="torobVariants">{selectedDetails.variants.map((group,gi)=><div className="torobVariantGroup" key={gi}><b>{group.title}</b><div>{group.items.map((v,vi)=><a key={v.id||vi} href={v.productUrl||"#"} target="_blank" rel="noreferrer"><span>{v.title||"نسخه محصول"}</span><strong>{v.priceToman?toman(v.priceToman):"استعلام قیمت"}</strong></a>)}</div></div>)}</div>:<div className="modelSourceNote">ترب برای این مدل، تفکیک قیمت نسخه‌ها را برنگردانده است.</div>}<h3>مشخصات و اطلاعات مدل</h3><div className="modelSpecs">{Object.entries(selectedDetails?.specifications||selectedModel.specifications||{}).filter(([k,v])=>v!==null&&v!==""&&typeof v!=="object").slice(0,18).map(([k,v])=><div key={k}><small>{k.replace(/_/g," ")}</small><b>{String(v)}</b></div>)}</div>{detailLoading&&<div className="modelSourceNote">در حال دریافت عکس و مشخصات فنی...</div>}{detailError&&<div className="modelSourceNote">{detailError}</div>}<div className="modelSourceNote">قیمت بازار، پیکربندی‌ها و تصاویر گالری از دیجی‌کالا؛ ممکن است بعضی مدل‌ها اطلاعات ناقص داشته باشند.</div></div></section></div>}
