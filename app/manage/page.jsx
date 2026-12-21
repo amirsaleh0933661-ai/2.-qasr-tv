@@ -48,9 +48,9 @@ export default function Manage(){
        old?updated++:added++;
       }
       if(!nextRules.some(r=>r.brand===b.name))nextRules.push({brand:b.name,percent:0,fixedToman:0,roundTo:100000});
-      const info=data.pageInfo;
-      if(info?.done||(info===null&&(data.count||0)<10)||(data.count||0)===0)break;
-      await new Promise(resolve=>setTimeout(resolve,750));
+      const hasMore=data.hasMore===true||Boolean(data.next)||(Number(data.totalPages)>page);
+      if(!hasMore||items.length===0)break;
+      await new Promise(resolve=>setTimeout(resolve,12000));
      }catch(error){failed++;break;}
     }
     processed++;
@@ -58,7 +58,7 @@ export default function Manage(){
     setQueue(merged);setRules(nextRules);
     persist(nextRules,merged);
     setLatestSummary(`دریافت برند ${processed} از ${brands.length} · ${b.name} | ${money(merged.length)} مدل روی تابلو`);
-    await new Promise(resolve=>setTimeout(resolve,650));
+    await new Promise(resolve=>setTimeout(resolve,12000));
    }
    setLatestSummary(`پایان دریافت MobileAPI: ${money(added)} مدل جدید، ${money(updated)} مدل به‌روزرسانی‌شده، ${money(oldMap.size)} مدل ثبت‌شده، ${money(failed)} خطای دریافت از ${money(brands.length)} سازنده. قیمت بازار مستقل از کاتالوگ است.`);
   }catch(e){setLatestSummary(e.message||"ارتباط با MobileAPI برقرار نشد.");}
@@ -104,12 +104,12 @@ export default function Manage(){
    </section>
    <section className="qasrHeroPromo"><div className="qasrPromoCopy"><small>QASR MOBILE · MARKET DISPLAY</small><b>بازار موبایل<br/><em>قصر موبایل</em></b><span>کاتالوگ دستگاه، تصاویر و مشخصات فنی</span><button onClick={()=>document.getElementById("phones")?.scrollIntoView({behavior:"smooth"})}>مشاهده مدل‌ها <ArrowRight size={14}/></button></div><div className="qasrPromoPhone"><div className="promoPhoneBack"><span/><i/><i/><i/></div><div className="promoPhoneFront"/></div></section>
    <section className="qasrPanel qasrPhonesPanel" id="phones">
-    <div className="qasrPanelHead"><div><h2>مدیریت گوشی‌ها</h2><small>کاتالوگ گوشی‌ها، تصاویر و مشخصات فنی از MobileAPI</small></div><div className="qasrPhoneActions"><input value={sourceModel} onChange={e=>setSourceModel(e.target.value)} placeholder="جستجوی مدل یا برند..."/><button className="qasrIconBtn" onClick={syncLatestCatalog} disabled={latestBusy} title="دریافت همه مدل‌ها"><RefreshCw size={16}/></button><button className="qasrGetAllButton" onClick={syncLatestCatalog} disabled={latestBusy}><DownloadCloud size={15}/>{latestBusy?"در حال دریافت همه مدل‌ها...":"دریافت همه مدل‌ها و تکمیل تابلو"}</button></div></div>
+    <div className="qasrPanelHead"><div><h2>مدیریت گوشی‌ها</h2><small>کاتالوگ گوشی‌ها، تصاویر و مشخصات فنی از MobileAPI</small></div><div className="qasrPhoneActions"><input value={sourceModel} onChange={e=>setSourceModel(e.target.value)} placeholder="جستجوی مدل یا برند..."/><button className="qasrIconBtn" onClick={syncLatestCatalog} disabled={latestBusy} title="دریافت کاتالوگ MobileAPI"><RefreshCw size={16}/></button><button className="qasrGetAllButton" onClick={syncLatestCatalog} disabled={latestBusy}><DownloadCloud size={15}/>{latestBusy?"در حال دریافت کاتالوگ MobileAPI...":"دریافت کاتالوگ کامل گوشی‌ها"}</button></div></div>
     <div className="qasrPhoneTable"><div className="qasrPhoneHead"><span>وضعیت</span><span>رشد</span><span>قیمت نهایی</span><span>قیمت بازار</span><span>برند</span><span>مدل</span><span>تصویر</span></div>
     {visibleQueue.filter(x=>!sourceModel||((x.brand+" "+x.model).toLowerCase().includes(sourceModel.toLowerCase()))).slice(0,120).map(x=><button className="qasrPhoneLine" key={x.id} onClick={()=>openDevice(x)}><span className="qasrOn"><i/>فعال</span><span className="qasrGrowth">—</span><b>{x.marketPriceToman?money(calculateDisplayPrice(x.marketPriceToman,rules.find(r=>r.brand===x.brand)||{})):"—"}</b><strong>{x.marketPriceToman?money(x.marketPriceToman):"—"}</strong><span className="qasrBrandName">{x.brand}</span><span className="qasrModelName">{x.model}<small>{x.variant||"ظرفیت نامشخص"}</small></span><span className="qasrPhoneThumb">{x.imageUrl?<img src={x.imageUrl} alt=""/>:<Smartphone size={19}/>}</span></button>)}
     {!visibleQueue.length&&<div className="qasrNoRows">هنوز مدلی دریافت نشده است. همگام‌سازی MobileAPI را اجرا کنید.</div>}
     </div>
-    <div className="qasrPanelFoot"><span>{money(visibleQueue.length)} مدل در فهرست</span><button onClick={syncLatestCatalog} disabled={latestBusy}><RefreshCw size={14}/>{latestBusy?"در حال دریافت...":"دریافت مجدد همه مدل‌ها"}</button></div>{latestSummary&&<div className="qasrSyncMessage">{latestSummary}</div>}
+    <div className="qasrPanelFoot"><span>{money(visibleQueue.length)} مدل در فهرست</span><button onClick={syncLatestCatalog} disabled={latestBusy}><RefreshCw size={14}/>{latestBusy?"در حال دریافت...":"دریافت مجدد کاتالوگ"}</button></div>{latestSummary&&<div className="qasrSyncMessage">{latestSummary}</div>}
    </section>
    <aside className="qasrRightStack">
     <section className="qasrPanel qasrAdPanel" id="ads"><div className="qasrPanelHead"><div><h2>مدیریت تبلیغات و بنرها</h2><small>پیش‌نمایش بنر تبلیغاتی</small></div><Megaphone/></div><div className="qasrAdArtwork"><div className="adPhones"><i/><i/><i/></div><div><b>همه اینها به صورت</b><strong>نقد و اقساط</strong><em>در قصر موبایل</em></div><Crown size={24}/></div><button className="qasrWideButton" onClick={()=>{const text=window.prompt("متن بنر تبلیغاتی را وارد کنید:","همه اینها به صورت نقد و اقساط در قصر موبایل");if(text!==null){setSourceMessage("متن پیشنهادی بنر: "+text);document.getElementById("phones")?.scrollIntoView({behavior:"smooth"});}}}>ویرایش متن بنر <ExternalLink size={14}/></button></section>
