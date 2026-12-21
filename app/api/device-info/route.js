@@ -47,9 +47,23 @@ export async function GET(request) {
     if(!response.ok)throw new Error(payload?.detail||"پایگاه اطلاعات دستگاه‌ها پاسخ نامعتبر داد.");
     const candidates=Array.isArray(payload)?payload:Array.isArray(payload?.results)?payload.results:Array.isArray(payload?.data)?payload.data:payload?.device?[payload.device]:payload&&typeof payload==="object"?[payload]:[];
     const devices=candidates.slice(0,8).map(d=>{
-      const image=d.main_image_b64?(String(d.main_image_b64).startsWith("data:")?d.main_image_b64:"data:image/jpeg;base64,"+d.main_image_b64):d.main_image||d.image_url||d.image||null;
-      const specs={نمایشگر:d.display||d.screen||d.screen_size||d.screen_resolution,پردازنده:d.hardware||d.chipset||d.processor,رم:d.ram||d.ram_size,حافظه:d.storage||d.internal_storage||d.memory,دوربین:d.camera||d.main_camera,دوربین_سلفی:d.selfie_camera,باتری:d.battery_capacity||d.battery,شبکه:d.technology||d.network,سیستم_عامل:d.os||d.platform};
-      return {id:d.id,name:d.name||d.model||name,brand:d.brand?.name||d.brand||"",image,specifications:Object.fromEntries(Object.entries(specs).filter(([,v])=>v!==null&&v!==undefined&&v!=="")),raw:d,source:"MobileAPI"};
+      const b64=d.main_image_b64||d.image_b64||d.thumbnail_b64;
+      const image=b64?(String(b64).startsWith("data:")?b64:"data:image/jpeg;base64,"+b64):d.main_image||d.image_url||d.image||null;
+      const specifications={};
+      const ignored=new Set(["id","device_id","name","full_name","model","brand","brand_name","manufacturer_name","device_type","main_image_b64","image_b64","thumbnail_b64","image_url","main_image","image","raw"]);
+      const add=(prefix,obj)=>{
+        if(!obj||typeof obj!=="object")return;
+        for(const [key,value] of Object.entries(obj)){
+          if(value===null||value===undefined||value==="")continue;
+          if(typeof value==="object"&&!Array.isArray(value)){add(prefix?prefix+" / "+key:key,value);continue;}
+          if(ignored.has(key))continue;
+          const label=prefix?prefix+" / "+key:key.replace(/_/g," ");
+          specifications[label]=Array.isArray(value)?value.join(", "):String(value);
+        }
+      };
+      add("",d);
+      const brand=typeof d.brand==="object"?d.brand?.name:d.brand;
+      return {id:d.id,name:d.name||d.full_name||d.model||name,brand:brand||d.brand_name||"",image,specifications,raw:d,source:"MobileAPI"};
     });
     return Response.json({ok:true,source:"MobileAPI",devices},{headers:{"Cache-Control":"s-maxage=86400, stale-while-revalidate=604800"}});
   }catch(error){
