@@ -32,7 +32,7 @@ function normalize(d, brandHint="") {
   return {id:String(d.random_key||d.prk||d.id||model),brand,model,variant,priceToman:price,marketPriceToman:price,imageUrl:imageOf(d),specifications:specsOf(d),productUrl:d.random_key||d.prk?"https://torob.com/p/"+(d.random_key||d.prk)+"/":null,torobId:d.random_key||d.prk||null,source:"Torob",releaseDate:d.release_date||d.releaseDate||""};
 }
 async function torob(path, params={}) {
-  const url=new URL(path,TOROB+"/");
+  const url=new URL(TOROB+path);
   for(const [k,v] of Object.entries(params)) if(v!==undefined&&v!==null&&v!=="")url.searchParams.set(k,String(v));
   const res=await fetch(url,{headers:{Accept:"application/json","User-Agent":"Mozilla/5.0 (compatible; QasrMobileCatalog/1.0)"},cache:"no-store",signal:AbortSignal.timeout(18000)});
   const payload=await res.json().catch(()=>null);
