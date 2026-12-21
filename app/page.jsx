@@ -5,7 +5,7 @@ import {Search,ShoppingBag,Menu,ChevronLeft,ArrowLeft,Smartphone,Camera,Battery,
 import {calculateDisplayPrice} from "../lib/pricing";
 
 const money=n=>new Intl.NumberFormat("fa-IR").format(Number(n)||0);
-const releaseYear=x=>String(x.releaseDate||x.raw?.release_date||x.specifications?.release_date||"").match(/20\\d{2}/)?.[0]||"";
+const releaseYear=x=>String(x.releaseDate||x.raw?.release_date||x.specifications?.release_date||"").match(/20\d{2}/)?.[0]||"";
 const cleanSpecs=x=>Object.entries(x||{}).filter(([k,v])=>v!==null&&v!==undefined&&v!==""&&typeof v!=="object").slice(0,20);
 const specValue=(spec,keys)=>{const entry=Object.entries(spec||{}).find(([k,v])=>keys.some(t=>k.toLowerCase().includes(t))&&v);return entry?.[1]||null;};
 
