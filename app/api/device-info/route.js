@@ -5,7 +5,7 @@ const TOROB="https://api.torob.com/v4";
 const clean=v=>String(v??"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
 const listOf=p=>Array.isArray(p)?p:Array.isArray(p?.results)?p.results:Array.isArray(p?.data)?p.data:[];
 async function torob(path,params={}) {
- const url=new URL(path,TOROB+"/");
+ const url=new URL(TOROB+path);
  for(const [k,v] of Object.entries(params))if(v!==undefined&&v!==null&&v!=="")url.searchParams.set(k,String(v));
  const r=await fetch(url,{headers:{Accept:"application/json","User-Agent":"Mozilla/5.0 (compatible; QasrMobileCatalog/1.0)"},cache:"no-store",signal:AbortSignal.timeout(18000)});
  const p=await r.json().catch(()=>null);
