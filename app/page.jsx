@@ -53,7 +53,8 @@ export default function Home(){
   const [dataStatus,setDataStatus]=useState("در انتظار داده");
   const [lastSync,setLastSync]=useState("—");
   const [selectedModel,setSelectedModel]=useState(null);
-  const [selectedDetails,setSelectedDetails]=useState(null);\n  const [selectedPhoto,setSelectedPhoto]=useState("");
+  const [selectedDetails,setSelectedDetails]=useState(null);
+  const [selectedPhoto,setSelectedPhoto]=useState("");
   const [detailLoading,setDetailLoading]=useState(false);
   const [detailError,setDetailError]=useState("");
 
@@ -105,7 +106,8 @@ export default function Home(){
   const brands=useMemo(()=>["همه",...new Set(items.map(x=>x.brand))],[items]);
   const shown=useMemo(()=>items.filter(x=>(tab==="همه"||x.brand===tab)&&((x.model+" "+x.brand).toLowerCase().includes(q.toLowerCase()))),[items,tab,q]);
   const totalValue=items.reduce((sum,x)=>sum+(Number(x.price)||0),0);
-  const pricedItems=items.filter(x=>Number(x.price)>0);\n  const average=pricedItems.length?Math.round(pricedItems.reduce((sum,x)=>sum+Number(x.price),0)/pricedItems.length):0;
+  const pricedItems=items.filter(x=>Number(x.price)>0);
+  const average=pricedItems.length?Math.round(pricedItems.reduce((sum,x)=>sum+Number(x.price),0)/pricedItems.length):0;
   const refresh=async()=>{
     setRefreshing(true);
     try{const r=await fetch("/api/state",{cache:"no-store"});const d=await r.json();if(r.ok&&d.ok){const queue=Array.isArray(d.state?.queue)?d.state.queue:[];const rules=Array.isArray(d.state?.rules)?d.state.rules:[];setItems(queue.filter(x=>Number(x.marketPriceToman)>0).map(x=>({id:x.id||x.model,brand:x.brand||"نامشخص",model:x.model||"مدل نامشخص",memory:x.variant||"—",price:Number(x.marketPriceToman)>0?calculateDisplayPrice(x.marketPriceToman,rules.find(z=>z.brand===x.brand)||{}):null,change:null,source:x.source||"Torob",specifications:x.specifications||{},image:x.image||x.imageUrl||null})));setLastSync(new Date().toLocaleTimeString("fa-IR"));}}
