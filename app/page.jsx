@@ -52,6 +52,7 @@ export default function Home(){
   const [refreshing,setRefreshing]=useState(false);
   const [dataStatus,setDataStatus]=useState("در انتظار داده");
   const [lastSync,setLastSync]=useState("—");
+  const [selectedModel,setSelectedModel]=useState(null);
 
   useEffect(()=>{
     let mounted=true;
@@ -66,9 +67,9 @@ export default function Home(){
         if(!r.ok||!d.ok)throw new Error("state unavailable");
         const queue=Array.isArray(d.state?.queue)?d.state.queue:[];
         const rules=Array.isArray(d.state?.rules)?d.state.rules:[];
-        const approved=queue.filter(x=>x.status==="approved"&&Number(x.marketPriceToman)>0);
+        const approved=queue.filter(x=>Number(x.marketPriceToman)>0);
         if(mounted){
-          setItems(approved.map(x=>{const rule=rules.find(z=>z.brand===x.brand)||{};return {id:x.id||x.model,brand:x.brand||"نامشخص",model:x.model||"مدل نامشخص",memory:x.variant||"—",price:calculateDisplayPrice(x.marketPriceToman,rule),change:null,source:x.source||"مجید API",specifications:x.specifications||{},image:x.image||x.imageUrl||null};}));
+          setItems(approved.map(x=>{const rule=rules.find(z=>z.brand===x.brand)||{};return {id:x.id||x.model,brand:x.brand||"نامشخص",model:x.model||"مدل نامشخص",memory:x.variant||"—",price:calculateDisplayPrice(x.marketPriceToman,rule),change:null,source:x.source||"مجید API",specifications:x.specifications||{},image:x.image||x.imageUrl||x.image_url||x.photo||null};}));
           setDataStatus("اتصال پایگاه داده");
           setLastSync(new Date().toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"}));
         }
@@ -76,7 +77,7 @@ export default function Home(){
         try{
           const queue=JSON.parse(localStorage.getItem("qasr-tv-queue")||"[]");
           const rules=JSON.parse(localStorage.getItem("qasr-tv-rules")||"[]");
-          const approved=queue.filter(x=>x.status==="approved"&&Number(x.marketPriceToman)>0);
+          const approved=queue.filter(x=>Number(x.marketPriceToman)>0);
           if(mounted){setItems(approved.map(x=>{const rule=rules.find(z=>z.brand===x.brand)||{};return {id:x.id||x.model,brand:x.brand||"نامشخص",model:x.model||"مدل نامشخص",memory:x.variant||"—",price:calculateDisplayPrice(x.marketPriceToman,rule),change:null,source:x.source||"منبع بازار",specifications:x.specifications||{},image:x.image||x.imageUrl||null};}));setDataStatus("حافظه محلی");}
         }catch{if(mounted)setDataStatus("عدم اتصال");}
       }
@@ -92,7 +93,7 @@ export default function Home(){
   const average=items.length?Math.round(totalValue/items.length):0;
   const refresh=async()=>{
     setRefreshing(true);
-    try{const r=await fetch("/api/state",{cache:"no-store"});const d=await r.json();if(r.ok&&d.ok){const queue=Array.isArray(d.state?.queue)?d.state.queue:[];const rules=Array.isArray(d.state?.rules)?d.state.rules:[];setItems(queue.filter(x=>x.status==="approved"&&Number(x.marketPriceToman)>0).map(x=>({id:x.id||x.model,brand:x.brand||"نامشخص",model:x.model||"مدل نامشخص",memory:x.variant||"—",price:calculateDisplayPrice(x.marketPriceToman,rules.find(z=>z.brand===x.brand)||{}),change:null,source:x.source||"مجید API",specifications:x.specifications||{},image:x.image||x.imageUrl||null})));setLastSync(new Date().toLocaleTimeString("fa-IR"));}}
+    try{const r=await fetch("/api/state",{cache:"no-store"});const d=await r.json();if(r.ok&&d.ok){const queue=Array.isArray(d.state?.queue)?d.state.queue:[];const rules=Array.isArray(d.state?.rules)?d.state.rules:[];setItems(queue.filter(x=>Number(x.marketPriceToman)>0).map(x=>({id:x.id||x.model,brand:x.brand||"نامشخص",model:x.model||"مدل نامشخص",memory:x.variant||"—",price:calculateDisplayPrice(x.marketPriceToman,rules.find(z=>z.brand===x.brand)||{}),change:null,source:x.source||"مجید API",specifications:x.specifications||{},image:x.image||x.imageUrl||null})));setLastSync(new Date().toLocaleTimeString("fa-IR"));}}
     catch{}finally{setRefreshing(false);}
   };
 
@@ -116,9 +117,9 @@ export default function Home(){
     </section>
 
     <section className="exchangeMetrics">
-      <div className="metricCard metricPrimary"><div className="metricTop"><span>شاخص اختصاصی قصر</span><Activity size={16}/></div><strong>{items.length?fmt(average):"—"}</strong><small>{items.length?"میانگین قیمت مدل‌های تأییدشده":"پس از دریافت قیمت‌ها محاسبه می‌شود"}</small><div className="metricFoot"><span className="metricDot"/> QASR MOBILE INDEX</div></div>
+      <div className="metricCard metricPrimary"><div className="metricTop"><span>شاخص اختصاصی قصر</span><Activity size={16}/></div><strong>{items.length?fmt(average):"—"}</strong><small>{items.length?"میانگین قیمت مدل‌های دریافتی":"پس از دریافت قیمت‌ها محاسبه می‌شود"}</small><div className="metricFoot"><span className="metricDot"/> QASR MOBILE INDEX</div></div>
       <div className="metricCard"><div className="metricTop"><span>نرخ دلار آزاد</span><Globe2 size={16}/></div><strong>{usd?fmt(usd):"—"} <small>تومان</small></strong><small>منبع نرخ: NerkhAra · بروزرسانی {updated}</small><div className="metricFoot">USD / IRR</div></div>
-      <div className="metricCard"><div className="metricTop"><span>مدل‌های فعال در تابلو</span><Smartphone size={16}/></div><strong>{fmt(items.length)} <small>مدل</small></strong><small>فقط کالاهای تأییدشده مدیریت</small><div className="metricFoot">LISTED ASSETS</div></div>
+      <div className="metricCard"><div className="metricTop"><span>مدل‌های فعال در تابلو</span><Smartphone size={16}/></div><strong>{fmt(items.length)} <small>مدل</small></strong><small>تمام مدل‌های دریافت‌شده از بازار</small><div className="metricFoot">LISTED ASSETS</div></div>
       <div className="metricCard"><div className="metricTop"><span>وضعیت اتصال</span><Signal size={16}/></div><strong className={dataStatus==="عدم اتصال"?"metricWarn":"metricOk"}>{dataStatus}</strong><small>آخرین دریافت: {lastSync}</small><div className="metricFoot"><span className="metricDot"/> SYSTEM STATUS</div></div>
     </section>
 
@@ -130,7 +131,7 @@ export default function Home(){
       </div>
       <aside className="terminalPanel marketSidePanel">
         <div className="terminalPanelHead"><div><span className="panelEyebrow">MARKET SNAPSHOT</span><h2>نبض بازار</h2></div><Zap size={18} className="cyanIcon"/></div>
-        <div className="pulseRow"><span>مدل‌های تأییدشده</span><b>{fmt(items.length)}</b></div>
+        <div className="pulseRow"><span>مدل‌های دریافتی</span><b>{fmt(items.length)}</b></div>
         <div className="pulseRow"><span>میانگین قیمت تابلو</span><b>{items.length?toman(average):"—"}</b></div>
         <div className="pulseRow"><span>بالاترین قیمت ثبت‌شده</span><b>{items.length?toman(Math.max(...items.map(x=>x.price))):"—"}</b></div>
         <div className="pulseRow"><span>پایین‌ترین قیمت ثبت‌شده</span><b>{items.length?toman(Math.min(...items.map(x=>x.price))):"—"}</b></div>
@@ -143,7 +144,7 @@ export default function Home(){
       <div className="listedHead"><div><span className="panelEyebrow">LIVE ASSET WATCHLIST</span><h2>دیده‌بان نمادهای موبایل</h2><p>تابلوی قیمت مدل‌های تأییدشده قصر موبایل</p></div><div className="watchTools"><div className="terminalSearch"><Search size={15}/><input placeholder="جستجوی نماد یا برند..." value={q} onChange={e=>setQ(e.target.value)}/></div><button className="refreshIcon" onClick={refresh} title="بروزرسانی"><RefreshCw size={15}/></button></div></div>
       <nav className="exchangeTabs">{brands.map(b=><button className={tab===b?"active":""} onClick={()=>setTab(b)} key={b}>{b}</button>)}</nav>
       <div className="assetTableWrap"><table className="assetTable"><thead><tr><th>نماد / مدل</th><th>پیکربندی</th><th>قیمت تابلو</th><th>تغییرات</th><th>وضعیت</th><th>منبع</th></tr></thead><tbody>
-        {shown.length?shown.map((x,i)=><tr key={x.id||x.model}><td><div className="assetName"><DeviceGlyph index={i}/><div><b>{x.model}</b><small>{x.brand}</small></div></div></td><td>{x.memory}</td><td className="assetPrice">{toman(x.price)}</td><td><span className="noChange">—</span></td><td><span className="listedPill"><i/> تأییدشده</span></td><td className="sourceCell">{x.source}</td></tr>):<tr><td colSpan="6"><div className="emptyExchange"><div className="emptyDevice"><Smartphone size={25}/></div><b>{items.length?"نمادی با این مشخصات پیدا نشد":"تابلو در انتظار تأیید نمادهاست"}</b><span>{items.length?"عبارت جستجو یا فیلتر برند را تغییر دهید.":"مدل‌ها پس از دریافت داده و تأیید در پنل مدیریت، اینجا نمایش داده می‌شوند."}</span></div></td></tr>}
+        {shown.length?shown.map((x,i)=><tr key={x.id||x.model} className="assetClickable" onClick={()=>setSelectedModel(x)} tabIndex={0} onKeyDown={e=>e.key==="Enter"&&setSelectedModel(x)}><td><div className="assetName"><DeviceGlyph index={i}/><div><b>{x.model}</b><small>{x.brand}</small></div></div></td><td>{x.memory}</td><td className="assetPrice">{toman(x.price)}</td><td><span className="noChange">—</span></td><td><span className="listedPill"><i/> مشاهده جزئیات</span></td><td className="sourceCell">{x.source}</td></tr>):<tr><td colSpan="6"><div className="emptyExchange"><div className="emptyDevice"><Smartphone size={25}/></div><b>{items.length?"نمادی با این مشخصات پیدا نشد":"تابلو در انتظار تأیید نمادهاست"}</b><span>{items.length?"عبارت جستجو یا فیلتر برند را تغییر دهید.":"مدل‌ها و ظرفیت‌های دریافتی به‌صورت خودکار در این تابلو نمایش داده می‌شوند."}</span></div></td></tr>}
       </tbody></table></div>
     </section>
 
