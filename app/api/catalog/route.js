@@ -107,9 +107,13 @@ function phoneObjects(data, brandName) {
       if (["model","model_name","mobile_name","product_name","title","name","brand","brand_name","manufacturer","price","amount","current_price","final_price","price_toman","priceToman","id","brand_id"].includes(k)) continue;
       if (v !== null && v !== undefined && typeof v !== "object") specs[k]=v;
     }
-    const variant=String(first(o,["variant","memory","storage","ram","capacity"]) || "");
-    const id=String(first(o,["id","product_id","mobile_id"]) || [brand,model,variant].join("-")).toLowerCase().replace(/[^a-z0-9آ-ی]+/g,"-");
-    return {id,brand,model,variant,priceToman:price,specifications:specs,raw:o};
+    const explicitVariant=first(o,["variant","configuration","version"]);
+    const ram=first(o,["ram","ram_size","ramSize","memory_ram"]);
+    const storage=first(o,["storage","capacity","rom","internal_storage","memory","storage_size"]);
+    const variant=String(explicitVariant || [ram?String(ram).toUpperCase().includes("RAM")?String(ram):String(ram)+" RAM":"",storage?String(storage):""].filter(Boolean).join(" / ") || first(o,["memory","storage","ram","capacity"]) || "");
+    const imageUrl=first(o,["image","image_url","imageUrl","photo","photo_url","thumbnail","picture"]);
+    const id=[brand,model,variant].join("-").toLowerCase().replace(/[^a-z0-9آ-ی]+/g,"-");
+    return {id,brand,model,variant,priceToman:price,imageUrl:imageUrl?String(imageUrl):null,specifications:specs,raw:o};
   }).filter(x=>x.priceToman);
 }
 function getArraySize(payload) {
