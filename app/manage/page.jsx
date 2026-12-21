@@ -32,7 +32,18 @@ export default function Manage(){
    const oldQueue=Array.isArray(state?.state?.queue)?state.state.queue:queue;
    const oldMap=new Map(oldQueue.map(x=>[[x.brand,x.model,x.variant||""].join("|").toLowerCase(),x]));
    let nextRules=[...rules];
-   const brands=brandsData.brands||[];
+   let brands=[...(brandsData.brands||[])];
+   let directoryPage=1;
+   let directoryHasMore=Boolean(brandsData.hasMore||brandsData.next);
+   while(directoryHasMore&&directoryPage<100){
+    await new Promise(resolve=>setTimeout(resolve,12000));
+    directoryPage++;
+    const directoryResponse=await fetch("/api/catalog?mode=brands&page="+directoryPage,{cache:"no-store"});
+    const directoryData=await directoryResponse.json();
+    if(!directoryResponse.ok||!directoryData.ok)throw new Error(directoryData.error||"دریافت ادامه فهرست سازندگان ناموفق بود.");
+    brands.push(...(directoryData.brands||[]));
+    directoryHasMore=Boolean(directoryData.hasMore||directoryData.next);
+   }
    for(let bi=0;bi<brands.length;bi++){
     const b=brands[bi];let brandPages=0;
     for(let page=1;page<=1000;page++){
