@@ -10,6 +10,19 @@ import Link from "next/link";
 import { calculateDisplayPrice } from "../lib/pricing";
 
 const toman = n => new Intl.NumberFormat("fa-IR").format(n) + " تومان";
+const isPhoneEntry = x => {
+  const brand=String(x?.brand||"").toLowerCase();
+  const model=String(x?.model||"").toLowerCase();
+  const full=brand+" "+model;
+  if(/macbook|ipad|tablet|tab\s?\w*|watch|buds|airpods|headphone|earphone|charger|شارژر|هدفون|هندزفری|پاوربانک|power ?bank|case|قاب|گلس|محافظ|کابل|اسپیکر|speaker|لپ.?تاپ|لوازم جانبی/.test(full)) return false;
+  if(/samsung/.test(brand)) return /^(galaxy\s*)?(a|s|m|f)\d{1,3}\b|^(galaxy\s*)?(z\s*(fold|flip))|^note\s?\d/i.test(model);
+  if(/apple|iphone/.test(brand)) return /iphone\s*\d|^\d{1,2}\s*(pro|max|plus|mini)?\b/i.test(model);
+  if(/xiaomi|redmi|poco/.test(brand)) return /^(redmi|poco|xiaomi|note\s?\d|\d{1,2}\s?(t|x|c|pro))/i.test(model);
+  if(/nokia/.test(brand)) return /^(\d{2,4}|g\d{1,2}|c\d{1,2}|xr\d)/i.test(model);
+  if(/honor|huawei|motorola|nothing|google|oneplus|realme|oppo|vivo|sony/.test(brand)) return !/watch|pad|book|buds|band/i.test(model);
+  return /iphone|galaxy\s*[aszmf]|redmi|poco|nokia\s*\d|honor\s*[xmagic]|huawei\s*[pym]|moto\s*[gedge]|oneplus\s*\d/i.test(full);
+};
+
 const fmt = n => new Intl.NumberFormat("fa-IR").format(n);
 const chartLine = "M0 174 C24 165 32 182 54 155 S89 150 106 162 S137 129 157 139 S190 111 210 125 S244 93 266 108 S299 78 322 91 S350 65 375 80 S409 51 432 67 S462 39 488 52 S520 28 548 42 S581 20 610 34 S646 12 672 24 S710 4 740 17";
 const candles = [
@@ -104,10 +117,11 @@ export default function Home(){
     return()=>{active=false;};
   },[selectedModel?.id]);
 
-  const brands=useMemo(()=>[...new Set(items.map(x=>x.brand).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa")),[items]);
+  const phoneItems=useMemo(()=>items.filter(isPhoneEntry),[items]);
+  const brands=useMemo(()=>[...new Set(phoneItems.map(x=>x.brand).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fa")),[phoneItems]);
   const modelsByBrand=useMemo(()=>{
     const map=new Map();
-    items.forEach(x=>{
+    phoneItems.forEach(x=>{
       const key=(x.brand||"نامشخص")+"|"+(x.model||"مدل نامشخص");
       if(!map.has(key))map.set(key,{...x,variants:[]});
       const group=map.get(key);
@@ -116,9 +130,9 @@ export default function Home(){
       if(Number(x.price)>0&&(!Number(group.price)||Number(x.price)<Number(group.price)))group.price=x.price;
     });
     return [...map.values()].filter(x=>!selectedBrand||x.brand===selectedBrand).filter(x=>(x.model+" "+x.brand).toLowerCase().includes(q.toLowerCase()));
-  },[items,selectedBrand,q]);
-  const totalValue=items.reduce((sum,x)=>sum+(Number(x.price)||0),0);
-  const pricedItems=items.filter(x=>Number(x.price)>0);
+  },[phoneItems,selectedBrand,q]);
+  const totalValue=phoneItems.reduce((sum,x)=>sum+(Number(x.price)||0),0);
+  const pricedItems=phoneItems.filter(x=>Number(x.price)>0);
   const average=pricedItems.length?Math.round(pricedItems.reduce((sum,x)=>sum+Number(x.price),0)/pricedItems.length):0;
   const refresh=async()=>{
     setRefreshing(true);
@@ -141,14 +155,14 @@ export default function Home(){
     <section className="tickerBoard">
       <div className="tickerLabel"><Activity size={15}/> MARKET WATCH</div>
       <div className="tickerTrack"><div className="tickerContent">
-        {(items.length?items.slice(0,12):[{brand:"QASR",model:"سامانه پایش بازار",price:null},{brand:"DATA",model:"داده قیمت",price:null},{brand:"USD",model:"نرخ دلار",price:usd}]).concat(items.length?items.slice(0,12):[]).map((x,i)=><span className="tickerItem" key={(x.id||x.model)+i}><b>{x.model}</b><strong>{x.price?toman(x.price):"در انتظار داده"}</strong><i className="tickerNeutral">—</i></span>)}
+        {(phoneItems.length?phoneItems.slice(0,12):[{brand:"QASR",model:"سامانه پایش بازار",price:null},{brand:"DATA",model:"داده قیمت",price:null},{brand:"USD",model:"نرخ دلار",price:usd}]).concat(phoneItems.length?phoneItems.slice(0,12):[]).map((x,i)=><span className="tickerItem" key={(x.id||x.model)+i}><b>{x.model}</b><strong>{x.price?toman(x.price):"در انتظار داده"}</strong><i className="tickerNeutral">—</i></span>)}
       </div></div>
     </section>
 
     <section className="exchangeMetrics">
       <div className="metricCard metricPrimary"><div className="metricTop"><span>شاخص اختصاصی قصر</span><Activity size={16}/></div><strong>{pricedItems.length?fmt(average):"—"}</strong><small>{pricedItems.length?"میانگین قیمت مدل‌های دارای قیمت":"قیمت بازار هنوز ثبت نشده است"}</small><div className="metricFoot"><span className="metricDot"/> QASR MOBILE INDEX</div></div>
       <div className="metricCard"><div className="metricTop"><span>نرخ دلار آزاد</span><Globe2 size={16}/></div><strong>{usd?fmt(usd):"—"} <small>تومان</small></strong><small>منبع نرخ ارز · بروزرسانی {updated}</small><div className="metricFoot">USD / IRR</div></div>
-      <div className="metricCard"><div className="metricTop"><span>مدل‌های فعال در تابلو</span><Smartphone size={16}/></div><strong>{fmt(items.length)} <small>مدل</small></strong><small>تمام مدل‌های دریافت‌شده از بازار</small><div className="metricFoot">LISTED ASSETS</div></div>
+      <div className="metricCard"><div className="metricTop"><span>مدل‌های فعال در تابلو</span><Smartphone size={16}/></div><strong>{fmt(phoneItems.length)} <small>مدل</small></strong><small>تمام مدل‌های دریافت‌شده از بازار</small><div className="metricFoot">LISTED ASSETS</div></div>
       <div className="metricCard"><div className="metricTop"><span>وضعیت اتصال</span><Signal size={16}/></div><strong className={dataStatus==="عدم اتصال"?"metricWarn":"metricOk"}>{dataStatus}</strong><small>آخرین دریافت: {lastSync}</small><div className="metricFoot"><span className="metricDot"/> SYSTEM STATUS</div></div>
     </section>
 
@@ -160,7 +174,7 @@ export default function Home(){
       </div>
       <aside className="terminalPanel marketSidePanel">
         <div className="terminalPanelHead"><div><span className="panelEyebrow">MARKET SNAPSHOT</span><h2>نبض بازار</h2></div><Zap size={18} className="cyanIcon"/></div>
-        <div className="pulseRow"><span>مدل‌های دریافتی</span><b>{fmt(items.length)}</b></div>
+        <div className="pulseRow"><span>مدل‌های دریافتی</span><b>{fmt(phoneItems.length)}</b></div>
         <div className="pulseRow"><span>میانگین قیمت تابلو</span><b>{pricedItems.length?toman(average):"—"}</b></div>
         <div className="pulseRow"><span>بالاترین قیمت ثبت‌شده</span><b>{pricedItems.length?toman(Math.max(...pricedItems.map(x=>x.price))):"—"}</b></div>
         <div className="pulseRow"><span>پایین‌ترین قیمت ثبت‌شده</span><b>{pricedItems.length?toman(Math.min(...pricedItems.map(x=>x.price))):"—"}</b></div>
@@ -172,7 +186,7 @@ export default function Home(){
     <section className="listedSection">
       <div className="listedHead"><div><span className="panelEyebrow">BRAND → MODEL → VARIANT</span><h2>{selectedBrand?"مدل‌های "+selectedBrand:"انتخاب برند موبایل"}</h2><p>{selectedBrand?"یک مدل را انتخاب کنید تا تصاویر، مشخصات و قیمت هر رم و حافظه نمایش داده شود.":"ابتدا برند را انتخاب کنید؛ سپس مدل و در مرحله بعد ظرفیت‌ها و قیمت‌ها را ببینید."}</p></div><div className="watchTools"><div className="terminalSearch"><Search size={15}/><input placeholder="جستجوی برند یا مدل..." value={q} onChange={e=>setQ(e.target.value)}/></div><button className="refreshIcon" onClick={refresh} title="بروزرسانی"><RefreshCw size={15}/></button></div></div>
       {selectedBrand&&<button className="brandBackButton" onClick={()=>{setSelectedBrand("");setQ("");}}>← بازگشت به برندها</button>}
-      {!selectedBrand?<div className="brandGroupGrid">{brands.filter(b=>b.toLowerCase().includes(q.toLowerCase())).map((b,i)=><button className="brandGroupCard" key={b} onClick={()=>{setSelectedBrand(b);setQ("");}}><span className="brandGroupIcon"><Smartphone size={25}/></span><b>{b}</b><small>{new Set(items.filter(x=>x.brand===b).map(x=>x.model)).size} مدل</small><span className="brandGroupArrow">←</span></button>)}</div>:<div className="modelGroupGrid">{modelsByBrand.map((x,i)=><button className="modelGroupCard" key={x.id||x.model} onClick={()=>setSelectedModel(x)}><span className="modelGroupIcon"><Smartphone size={26}/></span><span className="modelGroupInfo"><b>{x.model}</b><small>{x.variants.length?x.variants.join(" · "):"مشاهده ظرفیت‌ها و مشخصات"}</small></span><strong>{x.price?toman(x.price):"استعلام قیمت"}</strong><span className="modelGroupArrow">جزئیات ←</span></button>)}{!modelsByBrand.length&&<div className="emptyExchange"><b>مدلی پیدا نشد</b><span>عبارت جستجو را تغییر دهید.</span></div>}</div>}
+      {!selectedBrand?<div className="brandGroupGrid">{brands.filter(b=>b.toLowerCase().includes(q.toLowerCase())).map((b,i)=><button className="brandGroupCard" key={b} onClick={()=>{setSelectedBrand(b);setQ("");}}><span className="brandGroupIcon"><Smartphone size={25}/></span><b>{b}</b><small>{new Set(phoneItems.filter(x=>x.brand===b).map(x=>x.model)).size} مدل</small><span className="brandGroupArrow">←</span></button>)}</div>:<div className="modelGroupGrid">{modelsByBrand.map((x,i)=><button className="modelGroupCard" key={x.id||x.model} onClick={()=>setSelectedModel(x)}><span className="modelGroupIcon"><Smartphone size={26}/></span><span className="modelGroupInfo"><b>{x.model}</b><small>{x.variants.length?x.variants.join(" · "):"مشاهده ظرفیت‌ها و مشخصات"}</small></span><strong>{x.price?toman(x.price):"استعلام قیمت"}</strong><span className="modelGroupArrow">جزئیات ←</span></button>)}{!modelsByBrand.length&&<div className="emptyExchange"><b>مدلی پیدا نشد</b><span>عبارت جستجو را تغییر دهید.</span></div>}</div>}
     </section>
 
     {selectedModel&&<div className="modelOverlay" onClick={()=>setSelectedModel(null)}><section className="modelDetail" onClick={e=>e.stopPropagation()}><button className="modelClose" onClick={()=>setSelectedModel(null)}>×</button><div className="modelHeroImage">{(selectedPhoto||selectedDetails?.image||selectedModel.image)?<img src={selectedPhoto||selectedDetails?.image||selectedModel.image} alt={selectedModel.model}/>:<div className="deviceNoPhoto"><Smartphone size={58}/><small>تصویر دیجی‌کالا در دسترس نیست</small></div>}<span>QASR DEVICE PROFILE</span>{(selectedDetails?.images||[]).length>1&&<div className="torobGallery">{selectedDetails.images.map((src,i)=><button key={src} className={(selectedPhoto||selectedDetails.image)===src?"active":""} onClick={()=>setSelectedPhoto(src)}><img src={src} alt={"تصویر "+(i+1)}/></button>)}</div>}</div><div className="modelDetailBody"><div className="panelEyebrow">{selectedModel.brand} · DEVICE PROFILE</div><h2>{selectedModel.model}</h2><p className="modelVariant">{selectedModel.memory&&selectedModel.memory!=="—"?selectedModel.memory:"ظرفیت ثبت‌شده در منبع مشخص نشده"}</p><div className="modelPrice">{toman(selectedModel.price)}</div><h3>قیمت نسخه‌های رم و حافظه</h3>{selectedDetails?.variants?.length?<div className="torobVariants">{selectedDetails.variants.map((group,gi)=><div className="torobVariantGroup" key={gi}><b>{group.title}</b><div>{group.items.map((v,vi)=><a key={v.id||vi} href={v.productUrl||"#"} target="_blank" rel="noreferrer"><span>{v.title||"نسخه محصول"}</span><strong>{v.priceToman?toman(v.priceToman):"استعلام قیمت"}</strong></a>)}</div></div>)}</div>:<div className="modelSourceNote">ترب برای این مدل، تفکیک قیمت نسخه‌ها را برنگردانده است.</div>}<h3>مشخصات و اطلاعات مدل</h3><div className="modelSpecs">{Object.entries(selectedDetails?.specifications||selectedModel.specifications||{}).filter(([k,v])=>v!==null&&v!==""&&typeof v!=="object").slice(0,18).map(([k,v])=><div key={k}><small>{k.replace(/_/g," ")}</small><b>{String(v)}</b></div>)}</div>{detailLoading&&<div className="modelSourceNote">در حال دریافت عکس و مشخصات فنی...</div>}{detailError&&<div className="modelSourceNote">{detailError}</div>}<div className="modelSourceNote">قیمت بازار و تنوع رم و حافظه از ترب؛ تصاویر گالری از دیجی‌کالا. ممکن است برای بعضی مدل‌ها اطلاعات کامل موجود نباشد.</div></div></section></div>}
