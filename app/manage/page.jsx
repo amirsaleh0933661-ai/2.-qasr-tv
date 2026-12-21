@@ -22,48 +22,53 @@ export default function Manage(){
  function importCandidate(x){try{const c=normalizeCandidate({brand:x.brand||brand||"نامشخص",model:x.model,variant:x.variant,priceToman:x.priceToman||1},"MobileAPI"),n=[c,...queue];setQueue(n);persist(rules,n);setSourceResults(old=>old.filter(y=>y!==x));setSourceMessage("مدل از MobileAPI به فهرست اضافه شد؛ قیمت بازار در صورت دریافت جداگانه تکمیل می‌شود.");}catch(e){setSourceMessage(e.message)}}
  async function syncLatestCatalog(){
   if(latestBusy)return;
-  setLatestBusy(true);setLatestSummary("در حال دریافت قیمت و محصولات از ترب...");
-  let added=0,updated=0,failed=0,pagesDone=0;
+  setLatestBusy(true);setLatestSummary("در حال دریافت مدل‌های گوشی از ترب...");
+  let added=0,updated=0,failed=0,queriesDone=0;
+  const queries=[
+   "Samsung Galaxy A07","Samsung Galaxy A17","Samsung Galaxy A26","Samsung Galaxy A27","Samsung Galaxy A36","Samsung Galaxy A37","Samsung Galaxy A56","Samsung Galaxy A57","Samsung Galaxy S25 FE","Samsung Galaxy S26 Ultra","Samsung Galaxy A16","Samsung Galaxy A08",
+   "Xiaomi Redmi Note 14","Xiaomi Redmi Note 15","Redmi 17","POCO M7","POCO M8","Redmi 13X","Redmi 15C","Xiaomi 13T",
+   "Apple iPhone 16","Apple iPhone 16 Pro","Apple iPhone 17","Apple iPhone 17 Pro","Apple iPhone 17 Pro Max",
+   "Nokia 105","Nokia 106","Nokia 110","Nokia 130","Nokia 150","Nokia 3210","Nokia 5710"
+  ];
+  const isPhone=x=>{
+   const brand=String(x?.brand||"").toLowerCase(),model=String(x?.model||"").toLowerCase(),full=brand+" "+model;
+   if(/macbook|ipad|tablet|watch|buds|airpods|headphone|earphone|charger|شارژر|هدفون|هندزفری|پاوربانک|قاب|گلس|کابل|اسپیکر|لپ.?تاپ|لوازم جانبی|tab a\d/.test(full))return false;
+   return /samsung|apple|iphone|xiaomi|redmi|poco|nokia/.test(brand)&&(/a\d{1,3}|s\d{1,3}|m\d{1,3}|f\d{1,3}|z fold|z flip|iphone|redmi|poco|note \d|nokia|^\d{2,4}/i.test(model));
+  };
   try{
    const stateRes=await fetch("/api/state",{cache:"no-store"});
    const state=stateRes.ok?await stateRes.json():null;
    const oldQueue=Array.isArray(state?.state?.queue)?state.state.queue:queue;
-   const recentOld=oldQueue.filter(x=>/^202[56]/.test(String(x.releaseDate||x.raw?.release_date||x.specifications?.release_date||"")));
-   const oldMap=new Map(recentOld.map(x=>[[x.brand,x.model,x.variant||""].join("|").toLowerCase(),x]));
+   const oldMap=new Map(oldQueue.filter(isPhone).map(x=>[[x.brand,x.model,x.variant||""].join("|").toLowerCase(),x]));
    const nextRules=[...rules];
-   for(const year of [2026,2025]){
-    for(let page=1;page<=30;page++){
-     try{
-      const response=await fetch("/api/catalog?mode=year&year="+year+"&q="+encodeURIComponent("گوشی موبایل "+year)+"&page="+page,{cache:"no-store"});
-      const data=await response.json();
-      if(!response.ok||!data.ok)throw new Error(data.error||"دریافت کاتالوگ سال "+year+" ناموفق بود.");
-      const items=Array.isArray(data.items)?data.items:[];
-      for(const item of items){
-       if(!item.model)continue;
-       const releaseDate=String(item.releaseDate||item.raw?.release_date||year);
-       if(!/^202[56]/.test(releaseDate))continue;
-       const key=[item.brand,item.model,item.variant||""].join("|").toLowerCase();
-       const old=oldMap.get(key);
-       oldMap.set(key,{
-        id:old?.id||item.id,brand:item.brand||"نامشخص",model:item.model,variant:item.variant||"",
-        marketPriceToman:item.marketPriceToman??item.priceToman??old?.marketPriceToman??null,source:"Torob",status:"approved",
-        discoveredAt:old?.discoveredAt||new Date().toISOString(),lastPriceUpdate:new Date().toISOString(),
-        releaseDate,specifications:item.specifications||old?.specifications||{},
-        imageUrl:item.imageUrl||old?.imageUrl||null,deviceId:item.deviceId||old?.deviceId||null,torobId:item.torobId||old?.torobId||null,productUrl:item.productUrl||old?.productUrl||null,raw:item.raw||{}
-       });
-       old?updated++:added++;
-       if(!nextRules.some(r=>r.brand===item.brand))nextRules.push({brand:item.brand,percent:0,fixedToman:0,roundTo:100000});
-      }
-      pagesDone++;
-      setLatestSummary("در حال دریافت مدل‌های "+year+" · صفحه "+page+" · "+money(oldMap.size)+" مدل جدید");
-      if(!data.hasMore||items.length===0)break;
-      await new Promise(resolve=>setTimeout(resolve,1400));
-     }catch(error){failed++;setLatestSummary(error.message||"خطا در دریافت کاتالوگ");break;}
-    }
+   for(const query of queries){
+    try{
+     const response=await fetch("/api/catalog?q="+encodeURIComponent(query)+"&page=0",{cache:"no-store"});
+     const data=await response.json();
+     if(!response.ok||!data.ok)throw new Error(data.error||"دریافت "+query+" ناموفق بود.");
+     const items=Array.isArray(data.data)?data.data:[];
+     for(const item of items){
+      if(!item.model||!isPhone(item))continue;
+      const key=[item.brand,item.model,item.variant||""].join("|").toLowerCase();
+      const old=oldMap.get(key);
+      oldMap.set(key,{
+       id:old?.id||item.id,brand:item.brand||"نامشخص",model:item.model,variant:item.variant||"",
+       marketPriceToman:item.marketPriceToman??item.priceToman??old?.marketPriceToman??null,source:"Torob",status:"approved",
+       discoveredAt:old?.discoveredAt||new Date().toISOString(),lastPriceUpdate:new Date().toISOString(),
+       releaseDate:item.releaseDate||old?.releaseDate||"",specifications:item.specifications||old?.specifications||{},
+       imageUrl:item.imageUrl||old?.imageUrl||null,deviceId:item.deviceId||old?.deviceId||null,torobId:item.torobId||old?.torobId||null,productUrl:item.productUrl||old?.productUrl||null,raw:item.raw||{}
+      });
+      if(old)updated++;else added++;
+      if(!nextRules.some(r=>r.brand===item.brand))nextRules.push({brand:item.brand,percent:0,fixedToman:0,roundTo:100000});
+     }
+     queriesDone++;
+     setLatestSummary("دریافت مدل‌های گوشی: "+queriesDone+" از "+queries.length+" · "+money(oldMap.size)+" نسخه");
+     await new Promise(resolve=>setTimeout(resolve,450));
+    }catch(error){failed++;setLatestSummary(error.message||"خطا در دریافت کاتالوگ");}
    }
-   const merged=[...oldMap.values()].sort((a,b)=>String(b.releaseDate).localeCompare(String(a.releaseDate)));
+   const merged=[...oldMap.values()].sort((a,b)=>String(a.brand).localeCompare(String(b.brand),"fa")||String(a.model).localeCompare(String(b.model),"fa"));
    setQueue(merged);setRules(nextRules);persist(nextRules,merged);
-   setLatestSummary("تمام شد: "+money(added)+" مدل جدید، "+money(updated)+" مدل به‌روزرسانی شد؛ فقط گوشی‌های ۲۰۲۵ و ۲۰۲۶ · "+money(pagesDone)+" صفحه دریافت شد"+(failed?" · "+money(failed)+" خطا":""));
+   setLatestSummary("پایان دریافت: "+money(added)+" نسخه جدید، "+money(updated)+" نسخه به‌روزرسانی؛ فقط مدل‌های گوشی از فهرست برندهای منتخب · "+money(queriesDone)+" جستجو"+(failed?" · "+money(failed)+" خطا":""));
   }catch(e){setLatestSummary(e.message||"ارتباط با ترب برقرار نشد.");}
   finally{setLatestBusy(false);}
  }
