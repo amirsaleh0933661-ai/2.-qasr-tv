@@ -52,7 +52,7 @@ export default function Home(){
   const [refreshing,setRefreshing]=useState(false);
   const [dataStatus,setDataStatus]=useState("در انتظار داده");
   const [lastSync,setLastSync]=useState("—");
-  const [selectedModel,setSelectedModel]=useState(null);
+  const [selectedModel,setSelectedModel]=useState(null);\n  const [selectedDetails,setSelectedDetails]=useState(null);\n  const [detailLoading,setDetailLoading]=useState(false);\n  const [detailError,setDetailError]=useState("");
 
   useEffect(()=>{
     let mounted=true;
@@ -86,6 +86,18 @@ export default function Home(){
     const poll=setInterval(()=>{loadMarket();loadState();},60000);
     return ()=>{mounted=false;clearInterval(clockTimer);clearInterval(poll);};
   },[]);
+
+  useEffect(()=>{
+    if(!selectedModel)return;
+    let active=true;
+    setSelectedDetails(null);setDetailError("");setDetailLoading(true);
+    fetch("/api/device-info?name="+encodeURIComponent(selectedModel.brand+" "+selectedModel.model),{cache:"force-cache"})
+      .then(async r=>{const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error==="MOBILEAPI_KEY_MISSING"?"برای دریافت عکس و مشخصات دقیق، MOBILEAPI_KEY را در Vercel ثبت کنید.":d.error||"اطلاعات فنی در دسترس نیست.");return d;})
+      .then(d=>{if(!active)return;const exact=(d.devices||[]).find(x=>(x.name||"").toLowerCase().includes(selectedModel.model.toLowerCase()))||(d.devices||[])[0];if(exact)setSelectedDetails(exact);else setDetailError("مدل دقیق پیدا نشد؛ تصویر یا مشخصات اشتباه نمایش داده نمی‌شود.");})
+      .catch(e=>{if(active)setDetailError(e.message||"دریافت اطلاعات ناموفق بود.");})
+      .finally(()=>{if(active)setDetailLoading(false);});
+    return()=>{active=false;};
+  },[selectedModel?.id]);
 
   const brands=useMemo(()=>["همه",...new Set(items.map(x=>x.brand))],[items]);
   const shown=useMemo(()=>items.filter(x=>(tab==="همه"||x.brand===tab)&&((x.model+" "+x.brand).toLowerCase().includes(q.toLowerCase()))),[items,tab,q]);
@@ -148,7 +160,7 @@ export default function Home(){
       </tbody></table></div>
     </section>
 
-    {selectedModel&&<div className="modelOverlay" onClick={()=>setSelectedModel(null)}><section className="modelDetail" onClick={e=>e.stopPropagation()}><button className="modelClose" onClick={()=>setSelectedModel(null)}>×</button><div className="modelHeroImage"><img src={selectedModel.image||"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1100&q=85"} alt={selectedModel.model} onError={e=>{e.currentTarget.src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1100&q=85";}}/><span>QASR DEVICE PROFILE</span></div><div className="modelDetailBody"><div className="panelEyebrow">{selectedModel.brand} · DEVICE PROFILE</div><h2>{selectedModel.model}</h2><p className="modelVariant">{selectedModel.memory&&selectedModel.memory!=="—"?selectedModel.memory:"ظرفیت ثبت‌شده در منبع مشخص نشده"}</p><div className="modelPrice">{toman(selectedModel.price)}</div><h3>مشخصات و اطلاعات مدل</h3><div className="modelSpecs">{Object.entries(selectedModel.specifications||{}).filter(([k,v])=>v!==null&&v!==""&&typeof v!=="object").slice(0,18).map(([k,v])=><div key={k}><small>{k.replace(/_/g," ")}</small><b>{String(v)}</b></div>)}</div><div className="modelSourceNote">قیمت از مجید API دریافت شده است. اگر تصویر اختصاصی از منبع قیمت موجود نباشد، تصویر عمومی موبایل نمایش داده می‌شود.</div></div></section></div>}
+    {selectedModel&&<div className="modelOverlay" onClick={()=>setSelectedModel(null)}><section className="modelDetail" onClick={e=>e.stopPropagation()}><button className="modelClose" onClick={()=>setSelectedModel(null)}>×</button><div className="modelHeroImage">{(selectedDetails?.image||selectedModel.image)?<img src={selectedDetails?.image||selectedModel.image} alt={selectedModel.model}/>:<div className="deviceNoPhoto"><Smartphone size={58}/><small>تصویر اختصاصی این مدل هنوز دریافت نشده</small></div>}<span>QASR DEVICE PROFILE</span></div><div className="modelDetailBody"><div className="panelEyebrow">{selectedModel.brand} · DEVICE PROFILE</div><h2>{selectedModel.model}</h2><p className="modelVariant">{selectedModel.memory&&selectedModel.memory!=="—"?selectedModel.memory:"ظرفیت ثبت‌شده در منبع مشخص نشده"}</p><div className="modelPrice">{toman(selectedModel.price)}</div><h3>مشخصات و اطلاعات مدل</h3><div className="modelSpecs">{Object.entries(selectedDetails?.specifications||selectedModel.specifications||{}).filter(([k,v])=>v!==null&&v!==""&&typeof v!=="object").slice(0,18).map(([k,v])=><div key={k}><small>{k.replace(/_/g," ")}</small><b>{String(v)}</b></div>)}</div>{detailLoading&&<div className="modelSourceNote">در حال دریافت عکس و مشخصات فنی...</div>}{detailError&&<div className="modelSourceNote">{detailError}</div>}<div className="modelSourceNote">قیمت بازار از مجید API و مشخصات و تصویر از پایگاه اطلاعات دستگاه‌ها دریافت می‌شود.</div></div></section></div>}
     <footer className="exchangeFooter"><div className="footerBrand">QASR <em>EXCHANGE</em><span>SMART MOBILE MARKET</span></div><div><span className="footerSignal"><i/> سیستم پایش فعال</span><span>نرخ ارز: {usd?fmt(usd)+" تومان":"نامشخص"}</span><span>زمان سیستم: {clock}</span></div><small>نمایش تغییرات قیمت و اطلاعات فنی تنها پس از دریافت داده معتبر از منبع انجام می‌شود.</small></footer>
   </main>;
 }
