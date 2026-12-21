@@ -236,3 +236,17 @@
 @media(max-width:1050px){.shopProductGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.shopBenefits{margin-inline:20px}.shopHero{padding-inline:40px}}
 @media(max-width:720px){.shopAnnouncement{font-size:8px;gap:8px}.shopHeader{height:66px;padding:0 16px}.shopLogo{min-width:0}.shopLogoMark{width:36px;height:36px;font-size:22px}.shopLogo b{font-size:14px}.shopMainNav{display:none}.shopHeaderActions{gap:7px}.shopAdminLink{padding:9px 11px;font-size:9px}.shopIconButton{display:none}.shopMobileMenu{display:grid}.shopHero{padding:35px 22px 20px;grid-template-columns:1fr;gap:0}.shopHeroCopy{order:1}.shopHero h1{font-size:43px}.shopHeroCopy>p{font-size:12px}.shopHeroVisual{order:0;height:270px;margin-bottom:10px}.shopHeroGlow{width:250px;height:250px}.shopHeroPhone{transform:scale(.8)}.shopHeroPhoneBack{transform:translate(-55px,12px) rotate(-13deg) scale(.8)}.shopHeroPhoneFront{transform:translate(40px,-3px) rotate(9deg) scale(.8)}.shopHeroVertical{display:none}.shopHeroFloating{bottom:8px}.shopBenefits{margin:18px 14px 0;padding:16px 10px;grid-template-columns:repeat(2,1fr);gap:17px}.shopBenefits>div{padding:0 7px;border:0}.shopBenefits b{font-size:10px}.shopCatalog{padding:50px 15px}.shopSectionHeading h2{font-size:24px}.shopSectionHeading p{font-size:9px}.shopToolbar{align-items:stretch}.shopSearch{height:44px}.shopSort{height:44px;padding:0 8px}.shopSort select{max-width:84px;font-size:9px}.shopProductGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.shopProductMedia{height:185px}.shopProductInfo{padding:12px 10px}.shopProductInfo h3{font-size:12px}.shopProductBottom b{font-size:10px}.shopPhoneFallback{width:88px;height:160px}.shopProductBrand{font-size:8px}.shopMoreRow{font-size:8px}.shopFooter{padding:27px 18px 15px}.shopFooterTop{flex-wrap:wrap;gap:14px}.shopFooterTop p{width:100%;order:3}.shopFooterBottom{font-size:8px;gap:10px;flex-wrap:wrap}.shopProductModal{grid-template-columns:1fr;max-height:92vh}.shopModalVisual{min-height:280px}.shopModalVisual .shopPhoneArt img{max-height:250px}.shopModalContent{padding:25px 20px}.shopModalContent h2{font-size:21px}.shopSpecsGrid{max-height:180px}}
 @media(max-width:380px){.shopAnnouncement span:last-child{display:none}.shopHero h1{font-size:37px}.shopProductMedia{height:160px}.shopProductBottom b{font-size:9px}}
+
+/* TOROB PRODUCT VARIANTS + OFFICIAL-LISTING GALLERY */
+.torobGallery{position:absolute;bottom:14px;left:14px;right:14px;display:flex;justify-content:center;gap:8px;z-index:3;overflow-x:auto;padding:5px}
+.torobGallery button{width:54px;height:54px;flex:0 0 54px;border:1px solid #294154;background:#0a1420;border-radius:7px;padding:3px;cursor:pointer;opacity:.72}
+.torobGallery button.active{border-color:var(--cyan);opacity:1;box-shadow:0 0 12px #00e5ff55}
+.torobGallery img{width:100%;height:100%;object-fit:contain}
+.modelHeroImage{position:relative}
+.torobVariants{display:grid;gap:10px;margin:12px 0 22px}
+.torobVariantGroup{border:1px solid #1d3446;background:#09131f;border-radius:8px;padding:12px}
+.torobVariantGroup>b{display:block;color:#00e5ff;font-size:12px;margin-bottom:9px}
+.torobVariantGroup>div{display:grid;gap:7px}
+.torobVariantGroup a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 11px;background:#101e2c;border:1px solid #20384b;border-radius:6px;color:#dcebf4;text-decoration:none;font-size:11px}
+.torobVariantGroup a:hover{border-color:#00e5ff;box-shadow:0 0 10px #00e5ff22}
+.torobVariantGroup a strong{color:#00e5a0;white-space:nowrap;font-variant-numeric:tabular-nums}
