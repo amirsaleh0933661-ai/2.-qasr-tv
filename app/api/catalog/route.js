@@ -87,11 +87,43 @@ async function requestApi(params) {
   throw lastError || new Error("MAJID_API_FAILED");
 }
 function brandObjects(data) {
-  return collectObjects(data, o => {
-    const name=first(o,["brand","brand_name","name","title","manufacturer"]);
-    const id=first(o,["id","brand_id","brandId"]);
-    return name && id !== undefined && !first(o,["model","product_name","mobile_name"]);
+  const nameKeys=["brand","brand_name","brandName","brand_title","brandTitle","name","title","label","manufacturer","fa_name","en_name"];
+  const idKeys=["id","brand_id","brandId","brandID","value","code"];
+  const candidates=collectObjects(data,o=>{
+    const name=first(o,nameKeys),id=first(o,idKeys);
+    return name!==undefined && id!==undefined && !first(o,["model","model_name","product_name","mobile_name"]);
   });
+  if(candidates.length)return candidates;
+  // Some Majid responses wrap the list under a named property or use a key/value map.
+  const out=[],seen=new Set();
+  const walk=value=>{
+    if(!value||typeof value!=="object")return;
+    if(Array.isArray(value)){
+      for(const entry of value){
+        if(typeof entry==="string"&&entry.trim()){
+          const name=entry.trim(),key=name.toLowerCase();
+          if(!seen.has(key)){seen.add(key);out.push({id:name,name});}
+        }else if(entry&&typeof entry==="object"){
+          const name=first(entry,nameKeys),id=first(entry,idKeys);
+          if(name!==undefined){
+            const key=String(id??name).toLowerCase();
+            if(!seen.has(key)){seen.add(key);out.push({...entry,id:id??name,name});}
+          }
+          walk(entry);
+        }
+      }
+      return;
+    }
+    for(const [key,val] of Object.entries(value)){
+      if(val&&typeof val==="object")walk(val);
+      else if(typeof val==="string"&&/(brand|برند)/i.test(key)){
+        const name=val.trim(),id=first(value,idKeys)??name;
+        if(name){const k=String(id).toLowerCase();if(!seen.has(k)){seen.add(k);out.push({id,name});}}
+      }
+    }
+  };
+  walk(data);
+  return out;
 }
 function phoneObjects(data, brandName) {
   return collectObjects(data, o => {
@@ -131,11 +163,11 @@ export async function GET(request) {
     if (mode==="latest") {
       const brandsData=await requestApi({action:"brands"});
       const brands=brandObjects(brandsData);
-      if (!brands.length) return Response.json({ok:false,error:"فهرست برندها از مجید API دریافت شد، اما ساختار پاسخ قابل شناسایی نبود.",debugKeys:Object.keys(brandsData||{})},{status:502});
+      if (!brands.length) return Response.json({ok:false,error:"پاسخ فهرست برندهای مجید API دریافت شد، اما نام و شناسه برندها استخراج نشد.",debugKeys:Object.keys(brandsData||{}),sampleType:Array.isArray(brandsData)?"array":typeof brandsData, sampleKeys:brandsData&&typeof brandsData==="object"&&!Array.isArray(brandsData)?Object.keys(brandsData).slice(0,12):[]},{status:502});
 
       const uniqueBrands=[...new Map(brands.map(b=>{
-        const id=first(b,["id","brand_id","brandId"]);
-        const name=String(first(b,["brand","brand_name","name","title","manufacturer"])||"نامشخص");
+        const id=first(b,["id","brand_id","brandId","brandID","value","code"]);
+        const name=String(first(b,["brand","brand_name","brandName","brand_title","brandTitle","name","title","label","manufacturer","fa_name","en_name"])||"نامشخص");
         return [String(id),{id,name}];
       })).values()];
 
