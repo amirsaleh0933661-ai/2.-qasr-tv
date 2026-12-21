@@ -161,3 +161,14 @@
 .manageMain .adminFooter{font-size:8px;margin-top:15px}
 @media(max-width:1050px){.manageShell{grid-template-columns:190px minmax(0,1fr)}.manageMain{padding:14px}.manageMain .brandRulesGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.manageShell{display:block}.qasrSidebar{position:relative;width:100%;height:auto;min-height:0;padding:10px}.qasrSideBrand{height:75px;margin:0 0 8px}.qasrCrown svg{width:21px}.qasrSideBrand b{font-size:14px}.qasrSideNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.qasrSideNav a{min-height:37px;padding:4px;font-size:8px;gap:5px;justify-content:center}.qasrSideNav a svg{width:14px}.qasrSideStatus{display:none}.manageMain{padding:10px}.manageMain .adminStats{grid-template-columns:repeat(2,minmax(0,1fr))}.manageMain .adminPricingGrid,.qasrPromoGrid{grid-template-columns:1fr}.manageMain .brandRulesGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.manageMain .adminHero{padding:14px 2px}.manageMain .adminHero h1{font-size:19px}}
+
+
+/* Brand profit controls as compact exchange table rows */
+.manageMain .brandRulesGrid{grid-template-columns:1fr;gap:0;border:1px solid #1a3b4e;border-radius:8px;overflow:hidden}
+.manageMain .brandRule{display:grid;grid-template-columns:minmax(100px,1.3fr) minmax(70px,.7fr) minmax(130px,1fr);align-items:center;gap:12px;width:100%;padding:8px 13px;border:0;border-bottom:1px solid #193344;border-radius:0;text-align:right;background:#091723}
+.manageMain .brandRule:last-child{border-bottom:0}
+.manageMain .brandRule span{font-size:10px;color:#d9eaf2}
+.manageMain .brandRule strong{font-size:14px;color:#00e8a7}
+.manageMain .brandRule small{font-size:8px;color:#7f9aaa}
+.manageMain .brandRule.chosen{background:#0b2a34;box-shadow:inset -3px 0 #00e9a6}
+@media(max-width:760px){.manageMain .brandRulesGrid{grid-template-columns:1fr}.manageMain .brandRule{grid-template-columns:1fr .5fr 1fr}}
