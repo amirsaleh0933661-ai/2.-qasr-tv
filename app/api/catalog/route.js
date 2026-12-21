@@ -91,10 +91,11 @@ export async function GET(request) {
   const mode=searchParams.get("mode")||"search";
   try {
     if(mode==="brands"){
-      const payload=await mobileRequest("/manufacturers/",{page:1,limit:50});
+      const page=Math.max(1,Math.min(1000,Number(searchParams.get("page")||1)));
+      const payload=await mobileRequest("/manufacturers/",{page,limit:50});
       const brands=listFrom(payload).map(x=>({id:String(x.id??x.name??x.manufacturer_name),name:String(x.name??x.manufacturer_name??x.title??"").trim()})).filter(x=>x.name);
       if(!brands.length)throw new Error("فهرست سازندگان در پاسخ MobileAPI پیدا نشد.");
-      return Response.json({ok:true,source:"MobileAPI",brands,total:payload?.count??payload?.total??brands.length,next:payload?.next??null},{headers:{"Cache-Control":"no-store"}});
+      return Response.json({ok:true,source:"MobileAPI",page,brands,total:payload?.count??payload?.total??null,totalPages:payload?.total_pages??payload?.totalPages??null,hasMore:payload?.has_next??payload?.hasNext??Boolean(payload?.next),next:payload?.next??null},{headers:{"Cache-Control":"no-store"}});
     }
     if(mode==="brand"){
       const brandName=(searchParams.get("brandName")||searchParams.get("brand")||"").trim();
