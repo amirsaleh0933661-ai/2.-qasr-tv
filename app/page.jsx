@@ -52,7 +52,8 @@ export default function Home(){
   const [refreshing,setRefreshing]=useState(false);
   const [dataStatus,setDataStatus]=useState("در انتظار داده");
   const [lastSync,setLastSync]=useState("—");
-  const [selectedModel,setSelectedModel]=useState(null);\n  const [selectedDetails,setSelectedDetails]=useState(null);\n  const [detailLoading,setDetailLoading]=useState(false);\n  const [detailError,setDetailError]=useState("");
+  const [selectedModel,setSelectedModel]=useState(null);
+  const [selectedDetails,setSelectedDetails]=useState(null);\n  const [detailLoading,setDetailLoading]=useState(false);\n  const [detailError,setDetailError]=useState("");
 
   useEffect(()=>{
     let mounted=true;
