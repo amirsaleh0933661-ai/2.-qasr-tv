@@ -10,13 +10,25 @@ function getSql() {
 }
 
 async function ensureTable(sql) {
-  await sql`
-    CREATE TABLE IF NOT EXISTS qasr_tv_state (
-      state_key TEXT PRIMARY KEY,
-      payload JSONB NOT NULL DEFAULT '{"rules":[],"queue":[]}'::jsonb,
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )
-  `;
+  try {
+    await sql`
+      CREATE TABLE IF NOT EXISTS qasr_tv_state (
+        state_key TEXT PRIMARY KEY,
+        payload JSONB NOT NULL DEFAULT '{"rules":[],"queue":[]}'::jsonb,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+  } catch (error) {
+    // Concurrent first requests can race while PostgreSQL creates the table type.
+    // If another request completed the same CREATE TABLE, continue with that table.
+    const message = String(error?.message || "");
+    if (
+      !message.includes("pg_type_typname_nsp_index") &&
+      !message.toLowerCase().includes("duplicate key value")
+    ) {
+      throw error;
+    }
+  }
 }
 
 export async function GET() {
