@@ -22,56 +22,48 @@ export default function Manage(){
  function importCandidate(x){try{const c=normalizeCandidate({brand:x.brand||brand||"نامشخص",model:x.model,variant:x.variant,priceToman:x.priceToman||1},"MobileAPI"),n=[c,...queue];setQueue(n);persist(rules,n);setSourceResults(old=>old.filter(y=>y!==x));setSourceMessage("مدل از MobileAPI به فهرست اضافه شد؛ قیمت بازار در صورت دریافت جداگانه تکمیل می‌شود.");}catch(e){setSourceMessage(e.message)}}
  async function syncLatestCatalog(){
   if(latestBusy)return;
-  setLatestBusy(true);setLatestSummary("در حال دریافت سازندگان از MobileAPI...");
-  let added=0,updated=0,failed=0,processed=0;
+  setLatestBusy(true);setLatestSummary("در حال دریافت گوشی‌های جدید ۲۰۲۵ و ۲۰۲۶...");
+  let added=0,updated=0,failed=0,pagesDone=0;
   try{
-   const [brandsRes,stateRes]=await Promise.all([fetch("/api/catalog?mode=brands",{cache:"no-store"}),fetch("/api/state",{cache:"no-store"})]);
-   const brandsData=await brandsRes.json();
-   if(!brandsRes.ok||!brandsData.ok)throw new Error(brandsData.error||"دریافت سازندگان MobileAPI ناموفق بود.");
+   const stateRes=await fetch("/api/state",{cache:"no-store"});
    const state=stateRes.ok?await stateRes.json():null;
    const oldQueue=Array.isArray(state?.state?.queue)?state.state.queue:queue;
-   const oldMap=new Map(oldQueue.map(x=>[[x.brand,x.model,x.variant||""].join("|").toLowerCase(),x]));
-   let nextRules=[...rules];
-   let brands=[...(brandsData.brands||[])];
-   let directoryPage=1;
-   let directoryHasMore=Boolean(brandsData.hasMore||brandsData.next);
-   while(directoryHasMore&&directoryPage<100){
-    await new Promise(resolve=>setTimeout(resolve,12000));
-    directoryPage++;
-    const directoryResponse=await fetch("/api/catalog?mode=brands&page="+directoryPage,{cache:"no-store"});
-    const directoryData=await directoryResponse.json();
-    if(!directoryResponse.ok||!directoryData.ok)throw new Error(directoryData.error||"دریافت ادامه فهرست سازندگان ناموفق بود.");
-    brands.push(...(directoryData.brands||[]));
-    directoryHasMore=Boolean(directoryData.hasMore||directoryData.next);
-   }
-   for(let bi=0;bi<brands.length;bi++){
-    const b=brands[bi];let brandPages=0;
-    for(let page=1;page<=1000;page++){
+   const recentOld=oldQueue.filter(x=>/^202[56]/.test(String(x.releaseDate||x.raw?.release_date||x.specifications?.release_date||"")));
+   const oldMap=new Map(recentOld.map(x=>[[x.brand,x.model,x.variant||""].join("|").toLowerCase(),x]));
+   const nextRules=[...rules];
+   for(const year of [2026,2025]){
+    for(let page=1;page<=30;page++){
      try{
-      const url="/api/catalog?mode=brand&brand="+encodeURIComponent(b.id)+"&brandName="+encodeURIComponent(b.name)+"&page="+page;
-      const response=await fetch(url,{cache:"no-store"});const data=await response.json();
-      if(!response.ok||!data.ok)throw new Error(data.error||"خطای دریافت برند");
-      const items=data.items||[];brandPages++;
+      const response=await fetch("/api/catalog?mode=year&year="+year+"&page="+page,{cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok||!data.ok)throw new Error(data.error||"دریافت کاتالوگ سال "+year+" ناموفق بود.");
+      const items=Array.isArray(data.items)?data.items:[];
       for(const item of items){
-       const key=[item.brand||b.name,item.model,item.variant||""].join("|").toLowerCase();
+       if(!item.model)continue;
+       const releaseDate=String(item.releaseDate||item.raw?.release_date||year);
+       if(!/^202[56]/.test(releaseDate))continue;
+       const key=[item.brand,item.model,item.variant||""].join("|").toLowerCase();
        const old=oldMap.get(key);
-       oldMap.set(key,{id:old?.id||item.id,brand:item.brand||b.name,model:item.model,variant:item.variant||"",marketPriceToman:old?.marketPriceToman??null,source:"MobileAPI",status:"approved",discoveredAt:old?.discoveredAt||new Date().toISOString(),lastPriceUpdate:new Date().toISOString(),specifications:item.specifications||old?.specifications||{},imageUrl:item.imageUrl||old?.imageUrl||null,deviceId:item.deviceId||old?.deviceId||null,raw:item.raw||{}});
+       oldMap.set(key,{
+        id:old?.id||item.id,brand:item.brand||"نامشخص",model:item.model,variant:item.variant||"",
+        marketPriceToman:old?.marketPriceToman??null,source:"MobileAPI",status:"approved",
+        discoveredAt:old?.discoveredAt||new Date().toISOString(),lastPriceUpdate:new Date().toISOString(),
+        releaseDate,specifications:item.specifications||old?.specifications||{},
+        imageUrl:item.imageUrl||old?.imageUrl||null,deviceId:item.deviceId||old?.deviceId||null,raw:item.raw||{}
+       });
        old?updated++:added++;
+       if(!nextRules.some(r=>r.brand===item.brand))nextRules.push({brand:item.brand,percent:0,fixedToman:0,roundTo:100000});
       }
-      if(!nextRules.some(r=>r.brand===b.name))nextRules.push({brand:b.name,percent:0,fixedToman:0,roundTo:100000});
-      const hasMore=data.hasMore===true||Boolean(data.next)||(Number(data.totalPages)>page);
-      if(!hasMore||items.length===0)break;
-      await new Promise(resolve=>setTimeout(resolve,12000));
-     }catch(error){failed++;break;}
+      pagesDone++;
+      setLatestSummary("در حال دریافت مدل‌های "+year+" · صفحه "+page+" · "+money(oldMap.size)+" مدل جدید");
+      if(!data.hasMore||items.length===0)break;
+      await new Promise(resolve=>setTimeout(resolve,1400));
+     }catch(error){failed++;setLatestSummary(error.message||"خطا در دریافت کاتالوگ");break;}
     }
-    processed++;
-    const merged=[...oldMap.values()];
-    setQueue(merged);setRules(nextRules);
-    persist(nextRules,merged);
-    setLatestSummary(`دریافت برند ${processed} از ${brands.length} · ${b.name} | ${money(merged.length)} مدل روی تابلو`);
-    await new Promise(resolve=>setTimeout(resolve,12000));
    }
-   setLatestSummary(`پایان دریافت MobileAPI: ${money(added)} مدل جدید، ${money(updated)} مدل به‌روزرسانی‌شده، ${money(oldMap.size)} مدل ثبت‌شده، ${money(failed)} خطای دریافت از ${money(brands.length)} سازنده. قیمت بازار مستقل از کاتالوگ است.`);
+   const merged=[...oldMap.values()].sort((a,b)=>String(b.releaseDate).localeCompare(String(a.releaseDate)));
+   setQueue(merged);setRules(nextRules);persist(nextRules,merged);
+   setLatestSummary("تمام شد: "+money(added)+" مدل جدید، "+money(updated)+" مدل به‌روزرسانی شد؛ فقط گوشی‌های ۲۰۲۵ و ۲۰۲۶ · "+money(pagesDone)+" صفحه دریافت شد"+(failed?" · "+money(failed)+" خطا":""));
   }catch(e){setLatestSummary(e.message||"ارتباط با MobileAPI برقرار نشد.");}
   finally{setLatestBusy(false);}
  }
@@ -115,7 +107,7 @@ export default function Manage(){
    </section>
    <section className="qasrHeroPromo"><div className="qasrPromoCopy"><small>QASR MOBILE · MARKET DISPLAY</small><b>بازار موبایل<br/><em>قصر موبایل</em></b><span>کاتالوگ دستگاه، تصاویر و مشخصات فنی</span><button onClick={()=>document.getElementById("phones")?.scrollIntoView({behavior:"smooth"})}>مشاهده مدل‌ها <ArrowRight size={14}/></button></div><div className="qasrPromoPhone"><div className="promoPhoneBack"><span/><i/><i/><i/></div><div className="promoPhoneFront"/></div></section>
    <section className="qasrPanel qasrPhonesPanel" id="phones">
-    <div className="qasrPanelHead"><div><h2>مدیریت گوشی‌ها</h2><small>کاتالوگ گوشی‌ها، تصاویر و مشخصات فنی از MobileAPI</small></div><div className="qasrPhoneActions"><input value={sourceModel} onChange={e=>setSourceModel(e.target.value)} placeholder="جستجوی مدل یا برند..."/><button className="qasrIconBtn" onClick={syncLatestCatalog} disabled={latestBusy} title="دریافت کاتالوگ MobileAPI"><RefreshCw size={16}/></button><button className="qasrGetAllButton" onClick={syncLatestCatalog} disabled={latestBusy}><DownloadCloud size={15}/>{latestBusy?"در حال دریافت کاتالوگ MobileAPI...":"دریافت کاتالوگ کامل گوشی‌ها"}</button></div></div>
+    <div className="qasrPanelHead"><div><h2>مدیریت گوشی‌ها</h2><small>کاتالوگ گوشی‌ها، تصاویر و مشخصات فنی از MobileAPI</small></div><div className="qasrPhoneActions"><input value={sourceModel} onChange={e=>setSourceModel(e.target.value)} placeholder="جستجوی مدل یا برند..."/><button className="qasrIconBtn" onClick={syncLatestCatalog} disabled={latestBusy} title="دریافت کاتالوگ MobileAPI"><RefreshCw size={16}/></button><button className="qasrGetAllButton" onClick={syncLatestCatalog} disabled={latestBusy}><DownloadCloud size={15}/>{latestBusy?"در حال دریافت کاتالوگ MobileAPI...":"دریافت گوشی‌های جدید ۲۰۲۵ و ۲۰۲۶"}</button></div></div>
     <div className="qasrPhoneTable"><div className="qasrPhoneHead"><span>وضعیت</span><span>رشد</span><span>قیمت نهایی</span><span>قیمت بازار</span><span>برند</span><span>مدل</span><span>تصویر</span></div>
     {visibleQueue.filter(x=>!sourceModel||((x.brand+" "+x.model).toLowerCase().includes(sourceModel.toLowerCase()))).slice(0,120).map(x=><button className="qasrPhoneLine" key={x.id} onClick={()=>openDevice(x)}><span className="qasrOn"><i/>فعال</span><span className="qasrGrowth">—</span><b>{x.marketPriceToman?money(calculateDisplayPrice(x.marketPriceToman,rules.find(r=>r.brand===x.brand)||{})):"—"}</b><strong>{x.marketPriceToman?money(x.marketPriceToman):"—"}</strong><span className="qasrBrandName">{x.brand}</span><span className="qasrModelName">{x.model}<small>{x.variant||"ظرفیت نامشخص"}</small></span><span className="qasrPhoneThumb">{x.imageUrl?<img src={x.imageUrl} alt=""/>:<Smartphone size={19}/>}</span></button>)}
     {!visibleQueue.length&&<div className="qasrNoRows">هنوز مدلی دریافت نشده است. همگام‌سازی MobileAPI را اجرا کنید.</div>}
