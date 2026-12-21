@@ -24,14 +24,23 @@ const specsOf = d => {
   return out;
 };
 function normalize(d, brandHint="") {
-  const model=String(first(d,["name1","name2","name","title","model"])||"").trim();
-  if(!model)return null;
-  const price=priceOf(d.price??d.min_price);
-  const title=(String(d.name1||d.name2||model)).toLowerCase();
+  const raw=String(first(d,["name1","name2","name","title","model"])||"").trim();
+  if(!raw)return null;
+  const title=raw.toLowerCase();
   const known=["Samsung","Apple","Xiaomi","Redmi","POCO","Honor","Huawei","Motorola","Nothing","Google","OnePlus","Realme","Oppo","Vivo","Nokia","Sony"];
   const brand=String(first(d,["brand","brand_name","manufacturer"])||known.find(b=>title.includes(b.toLowerCase()))||brandHint||"نامشخص");
-  const variant=String(first(d,["variant","memory","storage","specification"])||"");
-  return {id:String(d.random_key||d.prk||d.id||model),brand,model,variant,priceToman:price,marketPriceToman:price,imageUrl:imageOf(d),specifications:specsOf(d),productUrl:d.random_key||d.prk?"https://torob.com/p/"+(d.random_key||d.prk)+"/":null,torobId:d.random_key||d.prk||null,source:"Torob",releaseDate:d.release_date||d.releaseDate||""};
+  if(/macbook|ipad|tablet|watch|buds|airpods|headphone|earphone|charger|شارژر|هدفون|هندزفری|پاوربانک|power ?bank|قاب|گلس|کابل|اسپیکر|لپ.?تاپ|لوازم جانبی|tab a\d/i.test(title))return null;
+  let model=raw;
+  const patterns=[
+    [/\b(?:samsung\s*)?(?:galaxy\s*)?((?:a|s|m|f)\d{1,3}(?:\s?(?:5g|fe|ultra|plus))?|z\s?(?:fold|flip)\s?\d*)\b/i,"Samsung"],
+    [/\b(iphone\s*\d{1,2}(?:\s*(?:pro\s*max|pro|max|plus|mini))?)\b/i,"Apple"],
+    [/\b((?:redmi\s*(?:note\s*)?\d{1,2}(?:\s*(?:pro|plus|5g))?)|(?:poco\s*[a-z]?\d{1,2}(?:\s*(?:pro|plus|x))?)|(?:xiaomi\s*\d{1,2}(?:\s*(?:t|pro|ultra))?))\b/i,"Xiaomi"],
+    [/\b(nokia\s*\d{2,4})\b/i,"Nokia"]
+  ];
+  for(const [re,group] of patterns){const m=raw.match(re);if(m&&((group==="Samsung"&&/samsung/i.test(brand))||(group==="Apple"&&/apple/i.test(brand))||(group==="Xiaomi"&&/xiaomi|redmi|poco/i.test(brand))||(group==="Nokia"&&/nokia/i.test(brand)))){model=m[1].replace(/\s+/g," ").trim();break;}}
+  const variant=String(first(d,["variant","memory","storage","specification"])||raw.match(/\b(64|128|256|512|1024)\s*\/\s*(3|4|6|8|12|16)\b/i)?.[0]||"");
+  const price=priceOf(d.price??d.min_price);
+  return {id:String(d.random_key||d.prk||d.id||model),brand,model,variant,priceToman:price,marketPriceToman:price,imageUrl:imageOf(d),specifications:specsOf(d),productUrl:d.random_key||d.prk?"https://torob.com/p/"+(d.random_key||d.prk)+"/":null,torobId:d.random_key||d.prk||null,source:"Torob",releaseDate:d.release_date||d.releaseDate||"",rawTitle:raw};
 }
 async function torob(path, params={}) {
   const url=new URL(TOROB+path);
