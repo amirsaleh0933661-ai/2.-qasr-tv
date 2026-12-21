@@ -84,7 +84,7 @@ export default function Manage(){
  <aside className="qasrSidebar">
   <div className="qasrSideBrand"><Crown size={34}/><b>Qasr Mobile</b><small>قصر موبایل</small></div>
   <nav className="qasrSideNav">
-   <a className="active" href="#dashboard"><Home/>داشبورد</a><a href="#phones"><Smartphone/>مدیریت گوشی‌ها</a><a href="#brands"><BarChart3/>قیمت و سود</a><a className="greenActive" href="#brands"><Percent/>تنظیم سود برندها</a><a href="#ads"><Megaphone/>مدیریت تبلیغات</a><a href="#tvsettings"><Monitor/>مدیریت تلویزیون</a><a href="#tvsettings"><Settings/>تنظیمات نمایش</a><a href="#reports"><Database/>گزارش‌ها</a><a href="#users"><Users/>کاربران</a>
+   <a className="active" href="#dashboard"><Home/>داشبورد</a><a href="#phones"><Smartphone/>مدیریت گوشی‌ها</a><a href="#brands"><BarChart3/>قیمت و سود</a><a className="greenActive" href="#brands"><Percent/>تنظیم سود برندها</a><a href="#ads"><Megaphone/>مدیریت تبلیغات</a><a href="#tvsettings"><Monitor/>مدیریت تلویزیون</a><a href="#tvsettings"><Settings/>تنظیمات نمایش</a><a href="#phones"><Database/>گزارش مدل‌ها</a><a href="#dashboard"><Users/>مدیریت سامانه</a>
   </nav>
   <div className="qasrSideStatus"><span><i/>وضعیت اتصال</span><b>{dbStatus==="online"?"اتصال موفق":dbStatus==="saving"?"در حال ذخیره":dbStatus==="checking"?"در حال بررسی":"عدم اتصال"}</b><small>داده‌ها از پایگاه Neon</small></div>
  </aside>
