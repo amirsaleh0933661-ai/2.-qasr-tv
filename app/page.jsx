@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Activity, Smartphone, TrendingUp, TrendingDown, Wifi, Clock3, Search, Settings2 } from "lucide-react";
-import Link from "next/link";\nimport { calculateDisplayPrice } from "../lib/pricing";
+import Link from "next/link";
+import { calculateDisplayPrice } from "../lib/pricing";
 
 const initial = [];
 const toman = n => new Intl.NumberFormat("fa-IR").format(n) + " تومان";
