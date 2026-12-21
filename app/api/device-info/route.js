@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 
 const TOROB = "https://api.torob.com/v4";
 const DIGIKALA = "https://api.digikala.com";
-const clean = v => String(v ?? "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
+const clean = v => String(v ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 const digits = v => String(v ?? "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
 const numeric = v => {
   const n = Number(digits(v).replace(/[^0-9.]/g, ""));
@@ -22,13 +22,13 @@ const torob = (path, params) => requestJson(TOROB, path, params);
 const digikala = (path, params) => requestJson(DIGIKALA, path, params);
 
 function urlFrom(x) {
-  if (typeof x === "string" && /^https?:\\/\\//i.test(x)) return x;
+  if (typeof x === "string" && /^https?:\/\//i.test(x)) return x;
   if (x && typeof x === "object") return x.url || x.image_url || x.src || x.original || x.full || x.large || null;
   return null;
 }
 function imagesOf(d) {
   const raw = [...(Array.isArray(d?.media_urls) ? d.media_urls : []), ...(Array.isArray(d?.images) ? d.images : []), ...(Array.isArray(d?.image_urls) ? d.image_urls : [])];
-  const urls = raw.map(urlFrom).filter(x => typeof x === "string" && /^https?:\\/\\//i.test(x));
+  const urls = raw.map(urlFrom).filter(x => typeof x === "string" && /^https?:\/\//i.test(x));
   const main = urlFrom(d?.image_url) || urlFrom(d?.image) || urlFrom(d?.thumbnail);
   return [...new Set([main, ...urls].filter(Boolean))].slice(0, 8);
 }
@@ -65,7 +65,7 @@ function digikalaProducts(payload) {
 }
 function pickDigikalaProduct(payload, modelName) {
   const products = digikalaProducts(payload);
-  const terms = clean(modelName).toLowerCase().split(/\\s+/).filter(x => x.length > 1);
+  const terms = clean(modelName).toLowerCase().split(/\s+/).filter(x => x.length > 1);
   return products.map(p => {
     const title = clean(p.title_fa || p.title || p.name_fa || p.name).toLowerCase();
     const score = terms.reduce((n, t) => n + (title.includes(t) ? 1 : 0), 0);
