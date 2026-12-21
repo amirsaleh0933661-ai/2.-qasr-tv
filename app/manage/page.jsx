@@ -11,7 +11,7 @@ export default function Manage(){
  const [rules,setRules]=useState(starter),[queue,setQueue]=useState([]),[brand,setBrand]=useState("Samsung"),[percent,setPercent]=useState("4"),[fixed,setFixed]=useState("0"),[round,setRound]=useState("100000"),[model,setModel]=useState(""),[variant,setVariant]=useState(""),[price,setPrice]=useState(""),[newBrand,setNewBrand]=useState(""),[saved,setSaved]=useState(false),[dbStatus,setDbStatus]=useState("checking");
  const [deviceInfo,setDeviceInfo]=useState(null),[deviceBusy,setDeviceBusy]=useState(false),[deviceError,setDeviceError]=useState(""),[sourceModel,setSourceModel]=useState(""),[sourceBusy,setSourceBusy]=useState(false),[sourceMessage,setSourceMessage]=useState(""),[sourceResults,setSourceResults]=useState([]),[filter,setFilter]=useState("all"),[latestBusy,setLatestBusy]=useState(false),[latestSummary,setLatestSummary]=useState("");
  useEffect(()=>{let alive=true;(async()=>{try{const res=await fetch("/api/state",{cache:"no-store"}),data=await res.json();if(!res.ok||!data.ok)throw new Error();const sr=Array.isArray(data.state?.rules)?data.state.rules:[],sq=Array.isArray(data.state?.queue)?data.state.queue:[];if(!alive)return;const rr=sr.length?sr:starter;setRules(rr);setQueue(sq);localStorage.setItem("qasr-tv-rules",JSON.stringify(rr));localStorage.setItem("qasr-tv-queue",JSON.stringify(sq));setDbStatus("online");if(!sr.length&&!sq.length)await fetch("/api/state",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({rules:rr,queue:sq})});}catch{if(!alive)return;try{const rr=JSON.parse(localStorage.getItem("qasr-tv-rules")||"null"),qq=JSON.parse(localStorage.getItem("qasr-tv-queue")||"[]");if(rr)setRules(rr);if(Array.isArray(qq))setQueue(qq);}catch{}setDbStatus("offline");}})();return()=>{alive=false}},[]);
- useEffect(()=>{if(dbStatus==="online"&&!latestBusy&&!latestSummary)syncLatestCatalog();},[dbStatus]);
+
  const persist=(r=rules,q=queue)=>{localStorage.setItem("qasr-tv-rules",JSON.stringify(r));localStorage.setItem("qasr-tv-queue",JSON.stringify(q));setDbStatus("saving");fetch("/api/state",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({rules:r,queue:q})}).then(res=>{if(!res.ok)throw new Error();setSaved(true);setDbStatus("online");setTimeout(()=>setSaved(false),1800)}).catch(()=>{setDbStatus("offline");setSourceMessage("ذخیره در Neon انجام نشد؛ اتصال دیتابیس را بررسی کنید.")});};
  const pending=[],approved=queue.filter(x=>Number(x.marketPriceToman)>0),activeRule=rules.find(x=>x.brand===brand)||{percent:0,fixedToman:0,roundTo:10000},preview=calculateDisplayPrice(Number(price)||0,activeRule);
  function chooseBrand(v){setBrand(v);const r=rules.find(x=>x.brand===v);if(r){setPercent(String(r.percent));setFixed(String(r.fixedToman));setRound(String(r.roundTo));}}
@@ -21,24 +21,46 @@ export default function Manage(){
  async function searchFreeSource(){if(sourceModel.trim().length<2)return;setSourceBusy(true);setSourceMessage("");setSourceResults([]);try{const res=await fetch("/api/catalog?model="+encodeURIComponent(sourceModel.trim())),json=await res.json();if(!res.ok||!json.ok)throw new Error(json.error||"خطا در دریافت اطلاعات");const rows=findRecords(json.data);setSourceResults(rows);setSourceMessage(rows.length?rows.length+" نتیجه دریافت شد؛ برای نمایش باید بررسی و تأیید شوند.":"پاسخ منبع دریافت شد، اما مدل قابل استخراج خودکار نبود.");}catch(e){setSourceMessage(e.message||"دریافت اطلاعات ناموفق بود.")}finally{setSourceBusy(false)}}
  function importCandidate(x){try{const c=normalizeCandidate({brand:x.brand||brand||"نامشخص",model:x.model,variant:x.variant,priceToman:x.priceToman},"Majid API"),n=[c,...queue];setQueue(n);persist(rules,n);setSourceResults(old=>old.filter(y=>y!==x));setSourceMessage("مدل به صف بررسی اضافه شد؛ هنوز روی تابلو نمایش داده نمی‌شود.");}catch(e){setSourceMessage(e.message)}}
  async function syncLatestCatalog(){
-  if(latestBusy)return;setLatestBusy(true);setLatestSummary("در حال دریافت فهرست برندها و مدل‌های روز از مجید API...");
+  if(latestBusy)return;
+  setLatestBusy(true);setLatestSummary("در حال دریافت فهرست برندها...");
+  let added=0,updated=0,failed=0,processed=0;
   try{
-   const [catalogRes,stateRes]=await Promise.all([fetch("/api/catalog?mode=latest",{cache:"no-store"}),fetch("/api/state",{cache:"no-store"})]);
-   const catalog=await catalogRes.json();if(!catalogRes.ok||!catalog.ok)throw new Error(catalog.error||"دریافت فهرست مدل‌ها ناموفق بود.");
+   const [brandsRes,stateRes]=await Promise.all([fetch("/api/catalog?mode=brands",{cache:"no-store"}),fetch("/api/state",{cache:"no-store"})]);
+   const brandsData=await brandsRes.json();
+   if(!brandsRes.ok||!brandsData.ok)throw new Error(brandsData.error||"دریافت برندها ناموفق بود.");
    const state=stateRes.ok?await stateRes.json():null;
-   const current=Array.isArray(state?.state?.queue)?state.state.queue:queue;
-   const oldMap=new Map(current.map(x=>[[x.brand,x.model,x.variant||""].join("|").toLowerCase(),x]));
-   let added=0,updated=0;
-   for(const item of catalog.items||[]){
-    const key=[item.brand,item.model,item.variant||""].join("|").toLowerCase();
-    const old=oldMap.get(key);
-    const record={id:old?.id||item.id,brand:item.brand,model:item.model,variant:item.variant||"",marketPriceToman:item.priceToman,source:"Majid API",status:"approved",discoveredAt:old?.discoveredAt||new Date().toISOString(),lastPriceUpdate:new Date().toISOString(),specifications:item.specifications||{},imageUrl:item.imageUrl||old?.imageUrl||null,raw:item.raw||{}};
-    oldMap.set(key,record);old?updated++:added++;
+   const oldQueue=Array.isArray(state?.state?.queue)?state.state.queue:queue;
+   const oldMap=new Map(oldQueue.map(x=>[[x.brand,x.model,x.variant||""].join("|").toLowerCase(),x]));
+   let nextRules=[...rules];
+   const brands=brandsData.brands||[];
+   for(let bi=0;bi<brands.length;bi++){
+    const b=brands[bi];let brandPages=0;
+    for(let page=1;page<=20;page++){
+     try{
+      const url="/api/catalog?mode=brand&brand="+encodeURIComponent(b.id)+"&brandName="+encodeURIComponent(b.name)+"&page="+page;
+      const response=await fetch(url,{cache:"no-store"});const data=await response.json();
+      if(!response.ok||!data.ok)throw new Error(data.error||"خطای دریافت برند");
+      const items=data.items||[];brandPages++;
+      for(const item of items){
+       const key=[item.brand||b.name,item.model,item.variant||""].join("|").toLowerCase();
+       const old=oldMap.get(key);
+       oldMap.set(key,{id:old?.id||item.id,brand:item.brand||b.name,model:item.model,variant:item.variant||"",marketPriceToman:item.priceToman,source:"Majid API",status:"approved",discoveredAt:old?.discoveredAt||new Date().toISOString(),lastPriceUpdate:new Date().toISOString(),specifications:item.specifications||old?.specifications||{},imageUrl:item.imageUrl||old?.imageUrl||null,raw:item.raw||{}});
+       old?updated++:added++;
+      }
+      if(!nextRules.some(r=>r.brand===b.name))nextRules.push({brand:b.name,percent:0,fixedToman:0,roundTo:100000});
+      const info=data.pageInfo;
+      if(info?.done||(info===null&&(data.count||0)<10)||(data.count||0)===0)break;
+      await new Promise(resolve=>setTimeout(resolve,750));
+     }catch(error){failed++;break;}
+    }
+    processed++;
+    const merged=[...oldMap.values()];
+    setQueue(merged);setRules(nextRules);
+    persist(nextRules,merged);
+    setLatestSummary(`دریافت برند ${processed} از ${brands.length} · ${b.name} | ${money(merged.length)} مدل روی تابلو`);
+    await new Promise(resolve=>setTimeout(resolve,650));
    }
-   const merged=[...oldMap.values()];
-   const nextRules=[...rules];for(const item of catalog.items||[]){if(item.brand&&!nextRules.some(r=>r.brand===item.brand))nextRules.push({brand:item.brand,percent:0,fixedToman:0,roundTo:100000});}
-   setQueue(merged);setRules(nextRules);persist(nextRules,merged);
-   setLatestSummary(`دریافت ${money(catalog.items?.length||0)} مدل از ${money(catalog.brands||0)} برند؛ ${money(added)} مدل جدید و ${money(updated)} به‌روزرسانی قیمت. ${catalog.failedBrands?money(catalog.failedBrands)+" برند پاسخ نداد.":""}`);
+   setLatestSummary(`پایان دریافت: ${money(added)} مدل جدید، ${money(updated)} بروزرسانی قیمت، ${money(oldMap.size)} مدل در تابلو، ${money(failed)} خطای دریافت از ${money(brands.length)} برند.`);
   }catch(e){setLatestSummary(e.message||"ارتباط با مجید API برقرار نشد.");}
   finally{setLatestBusy(false);}
  }
@@ -82,15 +104,15 @@ export default function Manage(){
    </section>
    <section className="qasrHeroPromo"><div className="qasrPromoCopy"><small>QASR MOBILE · MARKET DISPLAY</small><b>بازار موبایل<br/><em>قصر موبایل</em></b><span>قیمت روز، مشخصات فنی و نمایش زنده</span><button onClick={()=>document.getElementById("phones")?.scrollIntoView({behavior:"smooth"})}>مشاهده مدل‌ها <ArrowRight size={14}/></button></div><div className="qasrPromoPhone"><div className="promoPhoneBack"><span/><i/><i/><i/></div><div className="promoPhoneFront"/></div></section>
    <section className="qasrPanel qasrPhonesPanel" id="phones">
-    <div className="qasrPanelHead"><div><h2>مدیریت گوشی‌ها</h2><small>مدل‌ها و ظرفیت‌های واردشده خودکار از مجید API</small></div><div className="qasrPhoneActions"><input value={sourceModel} onChange={e=>setSourceModel(e.target.value)} placeholder="جستجوی مدل یا برند..."/><button className="qasrIconBtn" onClick={syncLatestCatalog} disabled={latestBusy}><RefreshCw size={16}/></button></div></div>
+    <div className="qasrPanelHead"><div><h2>مدیریت گوشی‌ها</h2><small>مدل‌ها و ظرفیت‌های واردشده خودکار از مجید API</small></div><div className="qasrPhoneActions"><input value={sourceModel} onChange={e=>setSourceModel(e.target.value)} placeholder="جستجوی مدل یا برند..."/><button className="qasrIconBtn" onClick={syncLatestCatalog} disabled={latestBusy} title="دریافت همه مدل‌ها"><RefreshCw size={16}/></button><button className="qasrGetAllButton" onClick={syncLatestCatalog} disabled={latestBusy}><DownloadCloud size={15}/>{latestBusy?"در حال دریافت همه مدل‌ها...":"دریافت همه مدل‌ها و تکمیل تابلو"}</button></div></div>
     <div className="qasrPhoneTable"><div className="qasrPhoneHead"><span>وضعیت</span><span>رشد</span><span>قیمت نهایی</span><span>قیمت بازار</span><span>برند</span><span>مدل</span><span>تصویر</span></div>
     {visibleQueue.filter(x=>!sourceModel||((x.brand+" "+x.model).toLowerCase().includes(sourceModel.toLowerCase()))).slice(0,120).map(x=><button className="qasrPhoneLine" key={x.id} onClick={()=>openDevice(x)}><span className="qasrOn"><i/>فعال</span><span className="qasrGrowth">—</span><b>{x.marketPriceToman?money(calculateDisplayPrice(x.marketPriceToman,rules.find(r=>r.brand===x.brand)||{})):"—"}</b><strong>{x.marketPriceToman?money(x.marketPriceToman):"—"}</strong><span className="qasrBrandName">{x.brand}</span><span className="qasrModelName">{x.model}<small>{x.variant||"ظرفیت نامشخص"}</small></span><span className="qasrPhoneThumb">{x.imageUrl?<img src={x.imageUrl} alt=""/>:<Smartphone size={19}/>}</span></button>)}
     {!visibleQueue.length&&<div className="qasrNoRows">هنوز مدلی دریافت نشده است. همگام‌سازی مجید API را اجرا کنید.</div>}
     </div>
-    <div className="qasrPanelFoot"><span>{money(visibleQueue.length)} مدل در فهرست</span><button onClick={syncLatestCatalog} disabled={latestBusy}><RefreshCw size={14}/>{latestBusy?"در حال دریافت...":"همگام‌سازی همه مدل‌ها"}</button></div>{latestSummary&&<div className="qasrSyncMessage">{latestSummary}</div>}
+    <div className="qasrPanelFoot"><span>{money(visibleQueue.length)} مدل در فهرست</span><button onClick={syncLatestCatalog} disabled={latestBusy}><RefreshCw size={14}/>{latestBusy?"در حال دریافت...":"دریافت مجدد همه مدل‌ها"}</button></div>{latestSummary&&<div className="qasrSyncMessage">{latestSummary}</div>}
    </section>
    <aside className="qasrRightStack">
-    <section className="qasrPanel qasrAdPanel" id="ads"><div className="qasrPanelHead"><div><h2>مدیریت تبلیغات و بنرها</h2><small>پیش‌نمایش بنر تبلیغاتی</small></div><Megaphone/></div><div className="qasrAdArtwork"><div className="adPhones"><i/><i/><i/></div><div><b>همه اینها به صورت</b><strong>نقد و اقساط</strong><em>در قصر موبایل</em></div><Crown size={24}/></div><button className="qasrWideButton">ویرایش بنر <ExternalLink size={14}/></button></section>
+    <section className="qasrPanel qasrAdPanel" id="ads"><div className="qasrPanelHead"><div><h2>مدیریت تبلیغات و بنرها</h2><small>پیش‌نمایش بنر تبلیغاتی</small></div><Megaphone/></div><div className="qasrAdArtwork"><div className="adPhones"><i/><i/><i/></div><div><b>همه اینها به صورت</b><strong>نقد و اقساط</strong><em>در قصر موبایل</em></div><Crown size={24}/></div><button className="qasrWideButton" onClick={()=>{const text=window.prompt("متن بنر تبلیغاتی را وارد کنید:","همه اینها به صورت نقد و اقساط در قصر موبایل");if(text!==null){setSourceMessage("متن پیشنهادی بنر: "+text);document.getElementById("phones")?.scrollIntoView({behavior:"smooth"});}}}>ویرایش متن بنر <ExternalLink size={14}/></button></section>
     <section className="qasrPanel qasrTickerSettings" id="tvsettings"><div className="qasrPanelHead"><div><h2>تنظیمات نوار قیمت</h2><small>نمایش روی تلویزیون</small></div><Zap size={19}/></div><label>سرعت حرکت<select defaultValue="normal"><option value="slow">آهسته</option><option value="normal">معمولی</option><option value="fast">سریع</option></select></label><label>نمایش<select defaultValue="all"><option value="all">همه برندها</option>{rules.map(r=><option key={r.brand}>{r.brand}</option>)}</select></label><label className="qasrToggleRow">نمایش نمودار کوچک<input type="checkbox" defaultChecked/></label><button className="qasrSave" onClick={()=>persist(rules,queue)}><Check size={14}/> ذخیره تنظیمات</button></section>
    </aside>
   </div>
