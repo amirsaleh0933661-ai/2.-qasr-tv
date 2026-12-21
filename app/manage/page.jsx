@@ -32,7 +32,7 @@ export default function Manage(){
    for(const item of catalog.items||[]){
     const key=[item.brand,item.model,item.variant||""].join("|").toLowerCase();
     const old=oldMap.get(key);
-    const record={id:old?.id||item.id,brand:item.brand,model:item.model,variant:item.variant||"",marketPriceToman:item.priceToman,source:"Majid API",status:"approved",discoveredAt:old?.discoveredAt||new Date().toISOString(),lastPriceUpdate:new Date().toISOString(),specifications:item.specifications||{},raw:item.raw||{}};
+    const record={id:old?.id||item.id,brand:item.brand,model:item.model,variant:item.variant||"",marketPriceToman:item.priceToman,source:"Majid API",status:"approved",discoveredAt:old?.discoveredAt||new Date().toISOString(),lastPriceUpdate:new Date().toISOString(),specifications:item.specifications||{},imageUrl:item.imageUrl||old?.imageUrl||null,raw:item.raw||{}};
     oldMap.set(key,record);old?updated++:added++;
    }
    const merged=[...oldMap.values()];
