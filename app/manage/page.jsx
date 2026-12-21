@@ -18,16 +18,16 @@ export default function Manage(){
  function saveRule(){if(!brand)return;const n=[...rules.filter(x=>x.brand!==brand),{brand,percent:Number(percent),fixedToman:Number(fixed),roundTo:Number(round)}];setRules(n);persist(n,queue);}
  function addBrand(){const b=newBrand.trim();if(!b||rules.some(x=>x.brand.toLowerCase()===b.toLowerCase()))return;const n=[...rules,{brand:b,percent:0,fixedToman:0,roundTo:10000}];setRules(n);setNewBrand("");persist(n,queue);chooseBrand(b);}
  function addCandidate(){try{const c=normalizeCandidate({brand,model,variant,priceToman:Number(price)},"manual"),n=[c,...queue];setQueue(n);persist(rules,n);setModel("");setVariant("");setPrice("");}catch(e){alert(e.message)}}
- async function searchFreeSource(){if(sourceModel.trim().length<2)return;setSourceBusy(true);setSourceMessage("");setSourceResults([]);try{const res=await fetch("/api/catalog?model="+encodeURIComponent(sourceModel.trim())),json=await res.json();if(!res.ok||!json.ok)throw new Error(json.error||"خطا در دریافت اطلاعات");const rows=findRecords(json.data);setSourceResults(rows);setSourceMessage(rows.length?rows.length+" نتیجه دریافت شد؛ برای نمایش باید بررسی و تأیید شوند.":"پاسخ منبع دریافت شد، اما مدل قابل استخراج خودکار نبود.");}catch(e){setSourceMessage(e.message||"دریافت اطلاعات ناموفق بود.")}finally{setSourceBusy(false)}}
- function importCandidate(x){try{const c=normalizeCandidate({brand:x.brand||brand||"نامشخص",model:x.model,variant:x.variant,priceToman:x.priceToman},"Majid API"),n=[c,...queue];setQueue(n);persist(rules,n);setSourceResults(old=>old.filter(y=>y!==x));setSourceMessage("مدل به صف بررسی اضافه شد؛ هنوز روی تابلو نمایش داده نمی‌شود.");}catch(e){setSourceMessage(e.message)}}
+ async function searchFreeSource(){if(sourceModel.trim().length<2)return;setSourceBusy(true);setSourceMessage("");setSourceResults([]);try{const res=await fetch("/api/catalog?model="+encodeURIComponent(sourceModel.trim())),json=await res.json();if(!res.ok||!json.ok)throw new Error(json.error||"خطا در دریافت اطلاعات");const rows=(Array.isArray(json.data)?json.data:findRecords(json.data)).map(x=>({brand:x.brand||brand,model:x.model,variant:x.variant||"",priceToman:x.priceToman??null,imageUrl:x.imageUrl||null,specifications:x.specifications||{}}));setSourceResults(rows);setSourceMessage(rows.length?rows.length+" نتیجه دریافت شد؛ برای نمایش باید بررسی و تأیید شوند.":"پاسخ منبع دریافت شد، اما مدل قابل استخراج خودکار نبود.");}catch(e){setSourceMessage(e.message||"دریافت اطلاعات ناموفق بود.")}finally{setSourceBusy(false)}}
+ function importCandidate(x){try{const c=normalizeCandidate({brand:x.brand||brand||"نامشخص",model:x.model,variant:x.variant,priceToman:x.priceToman||1},"MobileAPI"),n=[c,...queue];setQueue(n);persist(rules,n);setSourceResults(old=>old.filter(y=>y!==x));setSourceMessage("مدل از MobileAPI به فهرست اضافه شد؛ قیمت بازار در صورت دریافت جداگانه تکمیل می‌شود.");}catch(e){setSourceMessage(e.message)}}
  async function syncLatestCatalog(){
   if(latestBusy)return;
-  setLatestBusy(true);setLatestSummary("در حال دریافت فهرست برندها...");
+  setLatestBusy(true);setLatestSummary("در حال دریافت سازندگان از MobileAPI...");
   let added=0,updated=0,failed=0,processed=0;
   try{
    const [brandsRes,stateRes]=await Promise.all([fetch("/api/catalog?mode=brands",{cache:"no-store"}),fetch("/api/state",{cache:"no-store"})]);
    const brandsData=await brandsRes.json();
-   if(!brandsRes.ok||!brandsData.ok)throw new Error(brandsData.error||"دریافت برندها ناموفق بود.");
+   if(!brandsRes.ok||!brandsData.ok)throw new Error(brandsData.error||"دریافت سازندگان MobileAPI ناموفق بود.");
    const state=stateRes.ok?await stateRes.json():null;
    const oldQueue=Array.isArray(state?.state?.queue)?state.state.queue:queue;
    const oldMap=new Map(oldQueue.map(x=>[[x.brand,x.model,x.variant||""].join("|").toLowerCase(),x]));
@@ -35,7 +35,7 @@ export default function Manage(){
    const brands=brandsData.brands||[];
    for(let bi=0;bi<brands.length;bi++){
     const b=brands[bi];let brandPages=0;
-    for(let page=1;page<=20;page++){
+    for(let page=1;page<=1000;page++){
      try{
       const url="/api/catalog?mode=brand&brand="+encodeURIComponent(b.id)+"&brandName="+encodeURIComponent(b.name)+"&page="+page;
       const response=await fetch(url,{cache:"no-store"});const data=await response.json();
@@ -44,7 +44,7 @@ export default function Manage(){
       for(const item of items){
        const key=[item.brand||b.name,item.model,item.variant||""].join("|").toLowerCase();
        const old=oldMap.get(key);
-       oldMap.set(key,{id:old?.id||item.id,brand:item.brand||b.name,model:item.model,variant:item.variant||"",marketPriceToman:item.priceToman,source:"Majid API",status:"approved",discoveredAt:old?.discoveredAt||new Date().toISOString(),lastPriceUpdate:new Date().toISOString(),specifications:item.specifications||old?.specifications||{},imageUrl:item.imageUrl||old?.imageUrl||null,raw:item.raw||{}});
+       oldMap.set(key,{id:old?.id||item.id,brand:item.brand||b.name,model:item.model,variant:item.variant||"",marketPriceToman:old?.marketPriceToman??null,source:"MobileAPI",status:"approved",discoveredAt:old?.discoveredAt||new Date().toISOString(),lastPriceUpdate:new Date().toISOString(),specifications:item.specifications||old?.specifications||{},imageUrl:item.imageUrl||old?.imageUrl||null,deviceId:item.deviceId||old?.deviceId||null,raw:item.raw||{}});
        old?updated++:added++;
       }
       if(!nextRules.some(r=>r.brand===b.name))nextRules.push({brand:b.name,percent:0,fixedToman:0,roundTo:100000});
@@ -60,8 +60,8 @@ export default function Manage(){
     setLatestSummary(`دریافت برند ${processed} از ${brands.length} · ${b.name} | ${money(merged.length)} مدل روی تابلو`);
     await new Promise(resolve=>setTimeout(resolve,650));
    }
-   setLatestSummary(`پایان دریافت: ${money(added)} مدل جدید، ${money(updated)} بروزرسانی قیمت، ${money(oldMap.size)} مدل در تابلو، ${money(failed)} خطای دریافت از ${money(brands.length)} برند.`);
-  }catch(e){setLatestSummary(e.message||"ارتباط با مجید API برقرار نشد.");}
+   setLatestSummary(`پایان دریافت MobileAPI: ${money(added)} مدل جدید، ${money(updated)} مدل به‌روزرسانی‌شده، ${money(oldMap.size)} مدل ثبت‌شده، ${money(failed)} خطای دریافت از ${money(brands.length)} سازنده. قیمت بازار مستقل از کاتالوگ است.`);
+  }catch(e){setLatestSummary(e.message||"ارتباط با MobileAPI برقرار نشد.");}
   finally{setLatestBusy(false);}
  }
  function approve(id){const n=queue.map(x=>x.id===id?{...x,status:"approved"}:x);setQueue(n);persist(rules,n);}
@@ -91,7 +91,7 @@ export default function Manage(){
  <div className="qasrAdminWorkspace" id="dashboard">
   <header className="qasrAdminTop"><div><span className="qasrLive"><i/> Live</span><b>پنل مدیریت Qasr TV</b></div><div className="qasrAdminUser"><Crown size={18}/> مدیر ارشد</div></header>
   <section className="qasrMarketStrip">
-   <div className="qasrMarketCell"><span className="moneyGlyph">$</span><div><small>مدل‌های دریافتی</small><b>{money(queue.length)} <em>مدل</em></b><small>مجید API</small></div><Activity className="stripGraph"/></div>
+   <div className="qasrMarketCell"><span className="moneyGlyph">$</span><div><small>مدل‌های دریافتی</small><b>{money(queue.length)} <em>مدل</em></b><small>MobileAPI</small></div><Activity className="stripGraph"/></div>
    <div className="qasrMarketCell"><span className="moneyGlyph euro">%</span><div><small>برندهای فعال</small><b>{money(rules.length)} <em>برند</em></b><small>قوانین سود قابل تنظیم</small></div><Activity className="stripGraph redGraph"/></div>
    <div className="qasrMarketCell"><span className="moneyGlyph index"><BarChart3/></span><div><small>شاخص بازار قصر</small><b>{approved.length?money(Math.round(approved.reduce((a,x)=>a+Number(x.marketPriceToman||0),0)/approved.length)):"—"} <em>تومان میانگین</em></b><small>بر پایه قیمت معتبر</small></div><Activity className="stripGraph"/></div>
   </section>
@@ -102,12 +102,12 @@ export default function Manage(){
     {rules.map(r=><div className="qasrBrandLine" key={r.brand}><span className="qasrOn"><i/>فعال</span><b>{money(calculateDisplayPrice(50000000,r))}</b><label><input type="number" min="0" step=".1" value={r.percent} onChange={e=>setRules(old=>old.map(z=>z.brand===r.brand?{...z,percent:Number(e.target.value)}:z))} onBlur={()=>persist(rules,queue)}/>٪</label><strong>{r.brand}</strong></div>)}</div>
     <div className="qasrAddBrand"><input value={newBrand} onChange={e=>setNewBrand(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addBrand()} placeholder="افزودن برند جدید"/><button onClick={addBrand}><Plus size={15}/> افزودن</button><button className="qasrSave" onClick={()=>persist(rules,queue)}><Check size={15}/> ذخیره تنظیمات</button></div>
    </section>
-   <section className="qasrHeroPromo"><div className="qasrPromoCopy"><small>QASR MOBILE · MARKET DISPLAY</small><b>بازار موبایل<br/><em>قصر موبایل</em></b><span>قیمت روز، مشخصات فنی و نمایش زنده</span><button onClick={()=>document.getElementById("phones")?.scrollIntoView({behavior:"smooth"})}>مشاهده مدل‌ها <ArrowRight size={14}/></button></div><div className="qasrPromoPhone"><div className="promoPhoneBack"><span/><i/><i/><i/></div><div className="promoPhoneFront"/></div></section>
+   <section className="qasrHeroPromo"><div className="qasrPromoCopy"><small>QASR MOBILE · MARKET DISPLAY</small><b>بازار موبایل<br/><em>قصر موبایل</em></b><span>کاتالوگ دستگاه، تصاویر و مشخصات فنی</span><button onClick={()=>document.getElementById("phones")?.scrollIntoView({behavior:"smooth"})}>مشاهده مدل‌ها <ArrowRight size={14}/></button></div><div className="qasrPromoPhone"><div className="promoPhoneBack"><span/><i/><i/><i/></div><div className="promoPhoneFront"/></div></section>
    <section className="qasrPanel qasrPhonesPanel" id="phones">
-    <div className="qasrPanelHead"><div><h2>مدیریت گوشی‌ها</h2><small>مدل‌ها و ظرفیت‌های واردشده خودکار از مجید API</small></div><div className="qasrPhoneActions"><input value={sourceModel} onChange={e=>setSourceModel(e.target.value)} placeholder="جستجوی مدل یا برند..."/><button className="qasrIconBtn" onClick={syncLatestCatalog} disabled={latestBusy} title="دریافت همه مدل‌ها"><RefreshCw size={16}/></button><button className="qasrGetAllButton" onClick={syncLatestCatalog} disabled={latestBusy}><DownloadCloud size={15}/>{latestBusy?"در حال دریافت همه مدل‌ها...":"دریافت همه مدل‌ها و تکمیل تابلو"}</button></div></div>
+    <div className="qasrPanelHead"><div><h2>مدیریت گوشی‌ها</h2><small>کاتالوگ گوشی‌ها، تصاویر و مشخصات فنی از MobileAPI</small></div><div className="qasrPhoneActions"><input value={sourceModel} onChange={e=>setSourceModel(e.target.value)} placeholder="جستجوی مدل یا برند..."/><button className="qasrIconBtn" onClick={syncLatestCatalog} disabled={latestBusy} title="دریافت همه مدل‌ها"><RefreshCw size={16}/></button><button className="qasrGetAllButton" onClick={syncLatestCatalog} disabled={latestBusy}><DownloadCloud size={15}/>{latestBusy?"در حال دریافت همه مدل‌ها...":"دریافت همه مدل‌ها و تکمیل تابلو"}</button></div></div>
     <div className="qasrPhoneTable"><div className="qasrPhoneHead"><span>وضعیت</span><span>رشد</span><span>قیمت نهایی</span><span>قیمت بازار</span><span>برند</span><span>مدل</span><span>تصویر</span></div>
     {visibleQueue.filter(x=>!sourceModel||((x.brand+" "+x.model).toLowerCase().includes(sourceModel.toLowerCase()))).slice(0,120).map(x=><button className="qasrPhoneLine" key={x.id} onClick={()=>openDevice(x)}><span className="qasrOn"><i/>فعال</span><span className="qasrGrowth">—</span><b>{x.marketPriceToman?money(calculateDisplayPrice(x.marketPriceToman,rules.find(r=>r.brand===x.brand)||{})):"—"}</b><strong>{x.marketPriceToman?money(x.marketPriceToman):"—"}</strong><span className="qasrBrandName">{x.brand}</span><span className="qasrModelName">{x.model}<small>{x.variant||"ظرفیت نامشخص"}</small></span><span className="qasrPhoneThumb">{x.imageUrl?<img src={x.imageUrl} alt=""/>:<Smartphone size={19}/>}</span></button>)}
-    {!visibleQueue.length&&<div className="qasrNoRows">هنوز مدلی دریافت نشده است. همگام‌سازی مجید API را اجرا کنید.</div>}
+    {!visibleQueue.length&&<div className="qasrNoRows">هنوز مدلی دریافت نشده است. همگام‌سازی MobileAPI را اجرا کنید.</div>}
     </div>
     <div className="qasrPanelFoot"><span>{money(visibleQueue.length)} مدل در فهرست</span><button onClick={syncLatestCatalog} disabled={latestBusy}><RefreshCw size={14}/>{latestBusy?"در حال دریافت...":"دریافت مجدد همه مدل‌ها"}</button></div>{latestSummary&&<div className="qasrSyncMessage">{latestSummary}</div>}
    </section>
@@ -116,7 +116,7 @@ export default function Manage(){
     <section className="qasrPanel qasrTickerSettings" id="tvsettings"><div className="qasrPanelHead"><div><h2>تنظیمات نوار قیمت</h2><small>نمایش روی تلویزیون</small></div><Zap size={19}/></div><label>سرعت حرکت<select defaultValue="normal"><option value="slow">آهسته</option><option value="normal">معمولی</option><option value="fast">سریع</option></select></label><label>نمایش<select defaultValue="all"><option value="all">همه برندها</option>{rules.map(r=><option key={r.brand}>{r.brand}</option>)}</select></label><label className="qasrToggleRow">نمایش نمودار کوچک<input type="checkbox" defaultChecked/></label><button className="qasrSave" onClick={()=>persist(rules,queue)}><Check size={14}/> ذخیره تنظیمات</button></section>
    </aside>
   </div>
-  <footer className="qasrBottomTicker"><Activity size={21}/><span>آخرین اخبار:</span><b>قیمت گوشی‌های بازار از طریق مجید API به‌روزرسانی می‌شود</b><i>|</i><b>قیمت نهایی با سود تنظیم‌شده برند محاسبه می‌شود</b><strong>Qasr TV ◀</strong></footer>
+  <footer className="qasrBottomTicker"><Activity size={21}/><span>آخرین اخبار:</span><b>مدل، تصویر و مشخصات فنی از MobileAPI دریافت می‌شود</b><i>|</i><b>قیمت نهایی با سود تنظیم‌شده برند محاسبه می‌شود</b><strong>Qasr TV ◀</strong></footer>
  </div>
  {deviceInfo&&<div className="qasrDeviceOverlay" onClick={()=>setDeviceInfo(null)}><section className="qasrDeviceModal" onClick={e=>e.stopPropagation()}><button className="qasrCloseDevice" onClick={()=>setDeviceInfo(null)}>×</button><div className="qasrDeviceImage">{deviceInfo.image?<img src={deviceInfo.image} alt={deviceInfo.name}/>:<Smartphone size={70}/>}</div><div className="qasrDeviceDetails"><small>QASR DEVICE PROFILE</small><h2>{deviceInfo.name}</h2><p>{deviceInfo.variant||"نسخه‌های مختلف"}</p><strong>{deviceInfo.price?money(calculateDisplayPrice(deviceInfo.price,rules.find(r=>r.brand===deviceInfo.brand)||{}))+" تومان":"—"}</strong><div className="qasrSpecGrid">{Object.entries(deviceInfo.specifications||{}).map(([k,v])=><div key={k}><small>{k}</small><b>{String(v)}</b></div>)}</div>{deviceBusy&&<p>در حال دریافت عکس و مشخصات...</p>}{deviceError&&<div className="qasrSyncMessage">{deviceError}</div>}</div></section></div>}
  </main>;
