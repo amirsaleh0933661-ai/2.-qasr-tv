@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { calculateDisplayPrice } from "../lib/pricing";
+import "./qasr-light.css";
 
 const toman = n => new Intl.NumberFormat("fa-IR").format(n) + " تومان";
 const isPhoneEntry = x => {
@@ -142,7 +143,7 @@ export default function Home(){
 
   return <main className="tradingShell">
     <header className="tradingTop">
-      <div className="tradingBrand"><div className="tradingLogo">Q<span>TV</span></div><div><b>QASR <em>EXCHANGE</em></b><small>SMARTPHONE MARKET TERMINAL</small></div></div>
+      <div className="tradingBrand"><div className="tradingLogo">ق<span>موبایل</span></div><div><b>QASR <em>MOBILE</em></b><small>تابلو هوشمند قیمت موبایل</small></div></div>
       <div className="exchangeNav"><span className="navActive"><Activity size={14}/> بازار موبایل</span><span><BarChart3 size={14}/> دیده‌بان قیمت</span><span><Globe2 size={14}/> بازار ایران</span></div>
       <div className="tradingTools"><span className="marketLive"><i/> MARKET {dataStatus==="عدم اتصال"?"OFFLINE":"MONITOR"}</span><span className="digitalClock"><Clock3 size={14}/>{clock}</span><Link href="/manage" className="manageLink"><Settings2 size={15}/> مدیریت</Link></div>
     </header>
@@ -190,6 +191,6 @@ export default function Home(){
     </section>
 
     {selectedModel&&<div className="modelOverlay" onClick={()=>setSelectedModel(null)}><section className="modelDetail" onClick={e=>e.stopPropagation()}><button className="modelClose" onClick={()=>setSelectedModel(null)}>×</button><div className="modelHeroImage">{(selectedPhoto||selectedDetails?.image||selectedModel.image)?<img src={selectedPhoto||selectedDetails?.image||selectedModel.image} alt={selectedModel.model}/>:<div className="deviceNoPhoto"><Smartphone size={58}/><small>تصویر دیجی‌کالا در دسترس نیست</small></div>}<span>QASR DEVICE PROFILE</span>{(selectedDetails?.images||[]).length>1&&<div className="torobGallery">{selectedDetails.images.map((src,i)=><button key={src} className={(selectedPhoto||selectedDetails.image)===src?"active":""} onClick={()=>setSelectedPhoto(src)}><img src={src} alt={"تصویر "+(i+1)}/></button>)}</div>}</div><div className="modelDetailBody"><div className="panelEyebrow">{selectedModel.brand} · DEVICE PROFILE</div><h2>{selectedModel.model}</h2><p className="modelVariant">{selectedModel.memory&&selectedModel.memory!=="—"?selectedModel.memory:"ظرفیت ثبت‌شده در منبع مشخص نشده"}</p><div className="modelPrice">{toman(selectedModel.price)}</div><h3>قیمت نسخه‌های رم و حافظه</h3>{selectedDetails?.variants?.length?<div className="torobVariants">{selectedDetails.variants.map((group,gi)=><div className="torobVariantGroup" key={gi}><b>{group.title}</b><div>{group.items.map((v,vi)=><a key={v.id||vi} href={v.productUrl||"#"} target="_blank" rel="noreferrer"><span>{v.title||"نسخه محصول"}</span><strong>{v.priceToman?toman(v.priceToman):"استعلام قیمت"}</strong></a>)}</div></div>)}</div>:<div className="modelSourceNote">ترب برای این مدل، تفکیک قیمت نسخه‌ها را برنگردانده است.</div>}<h3>مشخصات و اطلاعات مدل</h3><div className="modelSpecs">{Object.entries(selectedDetails?.specifications||selectedModel.specifications||{}).filter(([k,v])=>v!==null&&v!==""&&typeof v!=="object").slice(0,18).map(([k,v])=><div key={k}><small>{k.replace(/_/g," ")}</small><b>{String(v)}</b></div>)}</div>{detailLoading&&<div className="modelSourceNote">در حال دریافت عکس و مشخصات فنی...</div>}{detailError&&<div className="modelSourceNote">{detailError}</div>}<div className="modelSourceNote">قیمت بازار و تنوع رم و حافظه از ترب؛ تصاویر گالری از دیجی‌کالا. ممکن است برای بعضی مدل‌ها اطلاعات کامل موجود نباشد.</div></div></section></div>}
-    <footer className="exchangeFooter"><div className="footerBrand">QASR <em>EXCHANGE</em><span>SMART MOBILE MARKET</span></div><div><span className="footerSignal"><i/> سیستم پایش فعال</span><span>نرخ ارز: {usd?fmt(usd)+" تومان":"نامشخص"}</span><span>زمان سیستم: {clock}</span></div><small>نمایش تغییرات قیمت و اطلاعات فنی تنها پس از دریافت داده معتبر از منبع انجام می‌شود.</small></footer>
+    <footer className="exchangeFooter"><div className="footerBrand">QASR <em>MOBILE</em><span>قصر موبایل · تابلو هوشمند بازار</span></div><div><span className="footerSignal"><i/> سیستم پایش فعال</span><span>نرخ ارز: {usd?fmt(usd)+" تومان":"نامشخص"}</span><span>زمان سیستم: {clock}</span></div><small>نمایش تغییرات قیمت و اطلاعات فنی تنها پس از دریافت داده معتبر از منبع انجام می‌شود.</small></footer>
   </main>;
 }
