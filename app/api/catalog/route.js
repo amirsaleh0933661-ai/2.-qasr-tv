@@ -27,7 +27,9 @@ function normalize(d, brandHint="") {
   const model=String(first(d,["name1","name2","name","title","model"])||"").trim();
   if(!model)return null;
   const price=priceOf(d.price??d.min_price);
-  const title=(String(d.name1||d.name2||model)).toLowerCase();\n  const known=["Samsung","Apple","Xiaomi","Redmi","POCO","Honor","Huawei","Motorola","Nothing","Google","OnePlus","Realme","Oppo","Vivo","Nokia","Sony"];\n  const brand=String(first(d,["brand","brand_name","manufacturer"])||known.find(b=>title.includes(b.toLowerCase()))||brandHint||"نامشخص");
+  const title=(String(d.name1||d.name2||model)).toLowerCase();
+  const known=["Samsung","Apple","Xiaomi","Redmi","POCO","Honor","Huawei","Motorola","Nothing","Google","OnePlus","Realme","Oppo","Vivo","Nokia","Sony"];
+  const brand=String(first(d,["brand","brand_name","manufacturer"])||known.find(b=>title.includes(b.toLowerCase()))||brandHint||"نامشخص");
   const variant=String(first(d,["variant","memory","storage","specification"])||"");
   return {id:String(d.random_key||d.prk||d.id||model),brand,model,variant,priceToman:price,marketPriceToman:price,imageUrl:imageOf(d),specifications:specsOf(d),productUrl:d.random_key||d.prk?"https://torob.com/p/"+(d.random_key||d.prk)+"/":null,torobId:d.random_key||d.prk||null,source:"Torob",releaseDate:d.release_date||d.releaseDate||""};
 }
