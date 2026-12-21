@@ -3,14 +3,7 @@ import { useEffect, useState } from "react";
 import { Activity, Smartphone, TrendingUp, TrendingDown, Wifi, Clock3, Search, Settings2 } from "lucide-react";
 import Link from "next/link";\nimport { calculateDisplayPrice } from "../lib/pricing";
 
-const initial = [
-  {brand:"Samsung",model:"Galaxy A07",memory:"4/128",price:14900000,change:1.8,tag:"اقتصادی"},
-  {brand:"Samsung",model:"Galaxy A17 5G",memory:"8/256",price:28900000,change:2.4,tag:"5G"},
-  {brand:"Samsung",model:"Galaxy A26 5G",memory:"8/256",price:45900000,change:-0.7,tag:"5G"},
-  {brand:"Xiaomi",model:"Redmi Note 14",memory:"8/256",price:23900000,change:1.1,tag:"پرفروش"},
-  {brand:"Apple",model:"iPhone 16",memory:"128GB",price:87900000,change:-1.2,tag:"پرچمدار"},
-  {brand:"Samsung",model:"Galaxy S25",memory:"12/256",price:89900000,change:0.9,tag:"پرچمدار"}
-];
+const initial = [];
 const toman = n => new Intl.NumberFormat("fa-IR").format(n) + " تومان";
 export default function Home(){
  const [items,setItems]=useState(initial),[usd,setUsd]=useState(null),[updated,setUpdated]=useState("—"),[q,setQ]=useState(""),[tab,setTab]=useState("همه");
@@ -28,7 +21,7 @@ export default function Home(){
   </section>
   <section className="marketHead"><div><div className="eyebrow">PRICE TRACKER</div><h2>تابلوی قیمت روز <small className="demoLabel">فقط مدل‌های تأییدشده · منبع و زمان دریافت در مدیریت</small></h2></div><div className="search"><Search size={17}/><input placeholder="جستجوی مدل یا برند..." value={q} onChange={e=>setQ(e.target.value)}/></div></section>
   <nav className="tabs">{brands.map(b=><button className={tab===b?"selected":""} onClick={()=>setTab(b)} key={b}>{b}</button>)}</nav>
-  <section className="tableWrap"><table><thead><tr><th>ردیف</th><th>برند / مدل</th><th>پیکربندی</th><th>قیمت نمایشی</th><th>تغییرات</th><th>وضعیت</th></tr></thead><tbody>{shown.map((x,i)=><tr key={x.model}><td className="dim">{String(i+1).padStart(2,"0")}</td><td><div className="phone"><div className="phoneIcon"><Smartphone size={20}/></div><div><b>{x.model}</b><small>{x.brand}</small></div></div></td><td>{x.memory}</td><td className="price">{toman(x.price)}</td><td className={x.change>=0?"up":"down"}>{x.change>=0?<TrendingUp size={16}/>:<TrendingDown size={16}/>} {Math.abs(x.change).toLocaleString("fa-IR")}٪</td><td><span className="pill">{x.tag}</span></td></tr>)}</tbody></table></section>
+  <section className="tableWrap"><table><thead><tr><th>ردیف</th><th>برند / مدل</th><th>پیکربندی</th><th>قیمت نمایشی</th><th>تغییرات</th><th>وضعیت</th></tr></thead><tbody>{shown.length?shown.map((x,i)=><tr key={x.model}><td className="dim">{String(i+1).padStart(2,"0")}</td><td><div className="phone"><div className="phoneIcon"><Smartphone size={20}/></div><div><b>{x.model}</b><small>{x.brand}</small></div></div></td><td>{x.memory}</td><td className="price">{toman(x.price)}</td><td className={x.change>=0?"up":"down"}>{x.change>=0?<TrendingUp size={16}/>:<TrendingDown size={16}/>} {Math.abs(x.change).toLocaleString("fa-IR")}٪</td><td><span className="pill">{x.tag}</span></td></tr>):<tr><td colSpan="6" className="dim">{items.length===0?"هنوز مدل تأییدشده‌ای برای نمایش وجود ندارد. از مدیریت، مدل را از منبع رایگان جست‌وجو و پس از بررسی تأیید کنید.":"مدلی با این جست‌وجو پیدا نشد."}</td></tr>}</tbody></table></section>
   <footer><span>QASR MOBILE · SMART MARKET DISPLAY</span><span><Settings2 size={14}/> مدل‌های تأییدشده از صف همین مرورگر خوانده می‌شوند؛ اتصال چنددستگاهی در مرحله دیتابیس.</span></footer>
  </main>
 }
