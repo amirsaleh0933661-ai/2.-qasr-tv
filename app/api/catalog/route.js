@@ -22,10 +22,13 @@ function collectObjects(payload, predicate, out = [], seen = new Set()) {
   return out;
 }
 async function requestApi(params) {
+  const token = process.env.MAJID_API_TOKEN;
+  if (!token) throw new Error("MAJID_TOKEN_MISSING");
   const url = new URL(BASE);
   for (const [k,v] of Object.entries(params)) url.searchParams.set(k,String(v));
+  url.searchParams.set("token", token);
   const response = await fetch(url,{headers:{Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(18000)});
-  if (!response.ok) throw new Error("Majid API HTTP "+response.status);
+  if (!response.ok) throw new Error(response.status === 401 ? "MAJID_TOKEN_INVALID" : "Majid API HTTP "+response.status);
   return response.json();
 }
 function brandObjects(data) {
@@ -82,6 +85,13 @@ export async function GET(request) {
     return Response.json({ok:true,source:"Majid API",fetchedAt:new Date().toISOString(),data});
   } catch(error) {
     console.error("Majid API catalog error:",error?.message);
-    return Response.json({ok:false,error:error?.name==="TimeoutError"?"پاسخ مجید API بیش از حد طول کشید.":"دریافت اطلاعات از مجید API ناموفق بود."},{status:502});
+    const message = error?.message === "MAJID_TOKEN_MISSING"
+      ? "توکن مجید API در تنظیمات سرور ثبت نشده است."
+      : error?.message === "MAJID_TOKEN_INVALID"
+        ? "توکن مجید API نامعتبر یا غیرفعال است."
+        : error?.name === "TimeoutError"
+          ? "پاسخ مجید API بیش از حد طول کشید."
+          : "دریافت اطلاعات از مجید API ناموفق بود.";
+    return Response.json({ok:false,error:message},{status:error?.message==="MAJID_TOKEN_MISSING"?503:502});
   }
 }
