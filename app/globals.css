@@ -196,3 +196,7 @@
 .deviceNoPhoto{height:100%;min-height:300px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#27dfff;background:radial-gradient(circle,#173e63,#061522 72%)}.deviceNoPhoto small{font-size:10px;color:#92b5c8}
 
 .qasrPanel,.qasrHeroPromo,.qasrMarketCell{direction:rtl}.qasrProfitPanel,.qasrPhonesPanel,.qasrAdPanel,.qasrTickerSettings{direction:rtl}.qasrPanelHead{direction:rtl}
+
+.qasrGetAllButton{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;border:1px solid #00e9a6;border-radius:9px;padding:10px 14px;background:linear-gradient(100deg,#087d65,#00c98b);color:#001a14;font:inherit;font-size:10px;font-weight:900;cursor:pointer;box-shadow:0 0 18px #00d99a44}
+.qasrGetAllButton:disabled,.qasrIconBtn:disabled,.qasrPanelFoot button:disabled{opacity:.55;cursor:wait}
+@media(max-width:700px){.qasrGetAllButton{font-size:9px;padding:8px}.qasrPhoneActions{flex-wrap:wrap}}
