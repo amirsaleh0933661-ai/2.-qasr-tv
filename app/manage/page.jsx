@@ -22,7 +22,7 @@ export default function Manage(){
  function importCandidate(x){try{const c=normalizeCandidate({brand:x.brand||brand||"نامشخص",model:x.model,variant:x.variant,priceToman:x.priceToman||1},"MobileAPI"),n=[c,...queue];setQueue(n);persist(rules,n);setSourceResults(old=>old.filter(y=>y!==x));setSourceMessage("مدل از MobileAPI به فهرست اضافه شد؛ قیمت بازار در صورت دریافت جداگانه تکمیل می‌شود.");}catch(e){setSourceMessage(e.message)}}
  async function syncLatestCatalog(){
   if(latestBusy)return;
-  setLatestBusy(true);setLatestSummary("در حال دریافت گوشی‌های جدید ۲۰۲۵ و ۲۰۲۶...");
+  setLatestBusy(true);setLatestSummary("در حال دریافت قیمت و محصولات از ترب...");
   let added=0,updated=0,failed=0,pagesDone=0;
   try{
    const stateRes=await fetch("/api/state",{cache:"no-store"});
@@ -34,7 +34,7 @@ export default function Manage(){
    for(const year of [2026,2025]){
     for(let page=1;page<=30;page++){
      try{
-      const response=await fetch("/api/catalog?mode=year&year="+year+"&page="+page,{cache:"no-store"});
+      const response=await fetch("/api/catalog?mode=year&year="+year+"&q="+encodeURIComponent("گوشی موبایل "+year)+"&page="+page,{cache:"no-store"});
       const data=await response.json();
       if(!response.ok||!data.ok)throw new Error(data.error||"دریافت کاتالوگ سال "+year+" ناموفق بود.");
       const items=Array.isArray(data.items)?data.items:[];
@@ -46,10 +46,10 @@ export default function Manage(){
        const old=oldMap.get(key);
        oldMap.set(key,{
         id:old?.id||item.id,brand:item.brand||"نامشخص",model:item.model,variant:item.variant||"",
-        marketPriceToman:old?.marketPriceToman??null,source:"MobileAPI",status:"approved",
+        marketPriceToman:item.marketPriceToman??item.priceToman??old?.marketPriceToman??null,source:"Torob",status:"approved",
         discoveredAt:old?.discoveredAt||new Date().toISOString(),lastPriceUpdate:new Date().toISOString(),
         releaseDate,specifications:item.specifications||old?.specifications||{},
-        imageUrl:item.imageUrl||old?.imageUrl||null,deviceId:item.deviceId||old?.deviceId||null,raw:item.raw||{}
+        imageUrl:item.imageUrl||old?.imageUrl||null,deviceId:item.deviceId||old?.deviceId||null,torobId:item.torobId||old?.torobId||null,productUrl:item.productUrl||old?.productUrl||null,raw:item.raw||{}
        });
        old?updated++:added++;
        if(!nextRules.some(r=>r.brand===item.brand))nextRules.push({brand:item.brand,percent:0,fixedToman:0,roundTo:100000});
@@ -64,7 +64,7 @@ export default function Manage(){
    const merged=[...oldMap.values()].sort((a,b)=>String(b.releaseDate).localeCompare(String(a.releaseDate)));
    setQueue(merged);setRules(nextRules);persist(nextRules,merged);
    setLatestSummary("تمام شد: "+money(added)+" مدل جدید، "+money(updated)+" مدل به‌روزرسانی شد؛ فقط گوشی‌های ۲۰۲۵ و ۲۰۲۶ · "+money(pagesDone)+" صفحه دریافت شد"+(failed?" · "+money(failed)+" خطا":""));
-  }catch(e){setLatestSummary(e.message||"ارتباط با MobileAPI برقرار نشد.");}
+  }catch(e){setLatestSummary(e.message||"ارتباط با ترب برقرار نشد.");}
   finally{setLatestBusy(false);}
  }
  function approve(id){const n=queue.map(x=>x.id===id?{...x,status:"approved"}:x);setQueue(n);persist(rules,n);}
@@ -94,7 +94,7 @@ export default function Manage(){
  <div className="qasrAdminWorkspace" id="dashboard">
   <header className="qasrAdminTop"><div><span className="qasrLive"><i/> Live</span><b>پنل مدیریت Qasr TV</b></div><div className="qasrAdminUser"><Crown size={18}/> مدیر ارشد</div></header>
   <section className="qasrMarketStrip">
-   <div className="qasrMarketCell"><span className="moneyGlyph">$</span><div><small>مدل‌های دریافتی</small><b>{money(queue.length)} <em>مدل</em></b><small>MobileAPI</small></div><Activity className="stripGraph"/></div>
+   <div className="qasrMarketCell"><span className="moneyGlyph">$</span><div><small>مدل‌های دریافتی</small><b>{money(queue.length)} <em>مدل</em></b><small>Torob</small></div><Activity className="stripGraph"/></div>
    <div className="qasrMarketCell"><span className="moneyGlyph euro">%</span><div><small>برندهای فعال</small><b>{money(rules.length)} <em>برند</em></b><small>قوانین سود قابل تنظیم</small></div><Activity className="stripGraph redGraph"/></div>
    <div className="qasrMarketCell"><span className="moneyGlyph index"><BarChart3/></span><div><small>شاخص بازار قصر</small><b>{approved.length?money(Math.round(approved.reduce((a,x)=>a+Number(x.marketPriceToman||0),0)/approved.length)):"—"} <em>تومان میانگین</em></b><small>بر پایه قیمت معتبر</small></div><Activity className="stripGraph"/></div>
   </section>
@@ -107,7 +107,7 @@ export default function Manage(){
    </section>
    <section className="qasrHeroPromo"><div className="qasrPromoCopy"><small>QASR MOBILE · MARKET DISPLAY</small><b>بازار موبایل<br/><em>قصر موبایل</em></b><span>کاتالوگ دستگاه، تصاویر و مشخصات فنی</span><button onClick={()=>document.getElementById("phones")?.scrollIntoView({behavior:"smooth"})}>مشاهده مدل‌ها <ArrowRight size={14}/></button></div><div className="qasrPromoPhone"><div className="promoPhoneBack"><span/><i/><i/><i/></div><div className="promoPhoneFront"/></div></section>
    <section className="qasrPanel qasrPhonesPanel" id="phones">
-    <div className="qasrPanelHead"><div><h2>مدیریت گوشی‌ها</h2><small>کاتالوگ گوشی‌ها، تصاویر و مشخصات فنی از MobileAPI</small></div><div className="qasrPhoneActions"><input value={sourceModel} onChange={e=>setSourceModel(e.target.value)} placeholder="جستجوی مدل یا برند..."/><button className="qasrIconBtn" onClick={syncLatestCatalog} disabled={latestBusy} title="دریافت کاتالوگ MobileAPI"><RefreshCw size={16}/></button><button className="qasrGetAllButton" onClick={syncLatestCatalog} disabled={latestBusy}><DownloadCloud size={15}/>{latestBusy?"در حال دریافت کاتالوگ MobileAPI...":"دریافت گوشی‌های جدید ۲۰۲۵ و ۲۰۲۶"}</button></div></div>
+    <div className="qasrPanelHead"><div><h2>مدیریت گوشی‌ها</h2><small>کاتالوگ گوشی‌ها، تصاویر و قیمت از ترب</small></div><div className="qasrPhoneActions"><input value={sourceModel} onChange={e=>setSourceModel(e.target.value)} placeholder="جستجوی مدل یا برند..."/><button className="qasrIconBtn" onClick={syncLatestCatalog} disabled={latestBusy} title="دریافت کاتالوگ ترب"><RefreshCw size={16}/></button><button className="qasrGetAllButton" onClick={syncLatestCatalog} disabled={latestBusy}><DownloadCloud size={15}/>{latestBusy?"در حال دریافت کاتالوگ ترب...":"دریافت گوشی‌های جدید ۲۰۲۵ و ۲۰۲۶"}</button></div></div>
     <div className="qasrPhoneTable"><div className="qasrPhoneHead"><span>وضعیت</span><span>رشد</span><span>قیمت نهایی</span><span>قیمت بازار</span><span>برند</span><span>مدل</span><span>تصویر</span></div>
     {visibleQueue.filter(x=>!sourceModel||((x.brand+" "+x.model).toLowerCase().includes(sourceModel.toLowerCase()))).slice(0,120).map(x=><button className="qasrPhoneLine" key={x.id} onClick={()=>openDevice(x)}><span className="qasrOn"><i/>فعال</span><span className="qasrGrowth">—</span><b>{x.marketPriceToman?money(calculateDisplayPrice(x.marketPriceToman,rules.find(r=>r.brand===x.brand)||{})):"—"}</b><strong>{x.marketPriceToman?money(x.marketPriceToman):"—"}</strong><span className="qasrBrandName">{x.brand}</span><span className="qasrModelName">{x.model}<small>{x.variant||"ظرفیت نامشخص"}</small></span><span className="qasrPhoneThumb">{x.imageUrl?<img src={x.imageUrl} alt=""/>:<Smartphone size={19}/>}</span></button>)}
     {!visibleQueue.length&&<div className="qasrNoRows">هنوز مدلی دریافت نشده است. همگام‌سازی MobileAPI را اجرا کنید.</div>}
